@@ -342,7 +342,7 @@ these things:
   no title is `closing`.
 - Write every printed word in the company language: the page footer "Page" and
   "of", the page-break label, the sign-line captions, the barcode error text,
-  and any hidden checkbox text.
+  and the checkbox state names, "Checked" and "Unchecked".
 - Put the sign in a money value, such as `−709,24 €` for retainage.
 - Write the empty `broken` image element (`cetec-image--broken_true`) when it
   cannot read the file.

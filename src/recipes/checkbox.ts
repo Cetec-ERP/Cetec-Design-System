@@ -6,8 +6,10 @@ import { defineSlotRecipe } from '@pandacss/dev';
  * In a printed document, under a `cetec-printDoc` root, the Go print helper
  * writes static markup with no input: the `container`, one inlined icon SVG
  * in the `indicator` slot (`checkbox` for an empty box, `checkbox-checked`
- * for a ticked one), and the text in the `label` slot. The icon prints in
- * paper ink, so thermal ink prints it solid black.
+ * for a ticked one), and the text in the `label` slot. The icon has
+ * `role="img"` and the state as its `aria-label`: "Checked" or "Unchecked",
+ * in the company language. The icon prints in paper ink, so thermal ink
+ * prints it solid black.
  */
 export const checkboxRecipe = defineSlotRecipe({
   className: 'checkbox',
