@@ -1,3 +1,16 @@
+# 4.17.0 (Tue Dec 01 2026)
+
+#### 🚀 Features
+
+- feat(minor): add the print kit parts for printed documents [#282](https://github.com/Cetec-ERP/Cetec-Design-System/pull/282) ([@shaunrfox](https://github.com/shaunrfox))
+- Merge branch 'feat/print-label-3x1' into review/print-kit [#276](https://github.com/Cetec-ERP/Cetec-Design-System/pull/276) ([@shaunrfox](https://github.com/shaunrfox))
+
+#### Authors: 1
+
+- Shaun Fox ([@shaunrfox](https://github.com/shaunrfox))
+
+---
+
 # 4.0.0 (Tue Dec 01 2026)
 
 #### 🚀 Features
