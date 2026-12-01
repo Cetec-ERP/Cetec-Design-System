@@ -339,15 +339,15 @@ Packages are published from the repo root with `dist` included in the published 
 - **Workflow trigger**: Every push to `main` runs the release workflow.
 - **Automatic labels**: PR title labels are synced automatically from the Conventional Commit title.
 - **Merge strategy**: Release resolution assumes squash merges and reads the PR number from the squash commit title when possible.
-- **Publishing behavior**: A merged change that resolves to a releasable bump publishes a prerelease by default. Add the `release` label to graduate that merge to a stable `latest` release.
+- **Publishing behavior**: A merged PR with a `major`, `minor`, or `patch` label publishes a stable release to npm's `latest` dist-tag. There is no prerelease path.
+- **npm login**: npm accepts a publish from `release.yml` by checking the workflow's GitHub identity token. No npm token is stored in the repo. The package's npm settings must name this repo and the `release.yml` workflow file.
 - **Version bump labels**: `major`, `minor`, and `patch` remain manual labels.
 - **Default bump**: If the merged PR has no semver label, Auto will not publish a release.
 - **No-release labels**: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, and `revert` are changelog labels. They do not publish on their own unless paired with a semver label.
 - **Skip label**: Use `skip-release` to prevent publishing.
 - **Version source of truth**: Publish version selection is based on versions already published to npm. `package.json` is only a fallback when there is no published history yet.
-- **Version handoff**: The workflow passes its resolved version directly to Auto. Prereleases use npm's `next` dist-tag and a prerelease GitHub release without invoking Auto's separate `next` version-calculation path.
-- **Stable releases**: A `release` label promotes the PR’s semver bump from the highest published stable version.
-- **Prereleases**: Without `release`, the workflow bumps from the highest published version overall, including existing prereleases, then publishes the next prerelease for that line.
+- **Version handoff**: The workflow passes its resolved version to Auto with `--use-version`. Do not add `--prerelease`: Auto then recalculates the version and ignores `--use-version`.
+- **Version rule**: The workflow takes the highest published version, drops any prerelease suffix, and applies the PR's bump. For example, `4.15.0-0` + `minor` = `4.16.0`.
 - **Changelog**: Auto-generated based on PR labels and titles
 - **PR Titles**: Must follow our defined format for Auto release automation:
 
@@ -389,7 +389,7 @@ Packages are published from the repo root with `dist` included in the published 
 Auto-applied label behavior:
 
 - Title type `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, and `revert` applies the matching PR-type label.
-- `major`, `minor`, `patch`, `release`, and `skip-release` remain manual labels.
+- `major`, `minor`, `patch`, and `skip-release` remain manual labels.
 - PR title scopes such as `major`, `minor`, and `patch` are allowed by validation, but they do not apply labels automatically.
 
 ### Release Labels
@@ -397,7 +397,6 @@ Auto-applied label behavior:
 - `major` - Use for breaking changes that should trigger a major version bump when merged
 - `minor` - Use for new functionality that should trigger a minor version bump when merged
 - `patch` - Use for fixes or small improvements that should trigger a patch version bump when merged
-- `release` - Graduate the merge from a prerelease publish to a stable latest release
 - `skip-release` - Prevent Auto from publishing a release for this PR when it is merged
 - `changes` - Fallback changelog section for merged work that does not match a more specific PR type label
 - `feat` - Feature work that adds or expands user-facing functionality
@@ -418,10 +417,9 @@ Examples:
 - `ci: update release workflow` => label `ci`, no publish
 - `fix(patch): restore export` => label `fix`, no publish until a semver label is added
 - `refactor(major)!: break input API` => label `refactor`, no publish until a semver label is added
-- `feat: add modal` + manual `minor` label => prerelease minor
-- `feat: add modal` + manual `minor` + `release` labels => stable minor release
-- highest published version `2.0.0-next.0` + manual `patch` label => `2.0.1-next.0`
-- highest published stable version `2.0.0` + manual `patch` + `release` labels => `2.0.1`
+- `feat: add modal` + manual `minor` label => stable minor release on `latest`
+- highest published version `2.0.0` + manual `patch` label => `2.0.1`
+- highest published version `2.0.0-0` + manual `minor` label => `2.1.0`
 - `skip-release` => no publish
 
 See `.autorc` for the complete configuration.
