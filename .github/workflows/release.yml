@@ -363,46 +363,42 @@ jobs:
               releaseSemverLabel,
             );
 
+            // Fail instead of skipping. A green skip here would hide a tag
+            // that exists without a matching npm version, and every later
+            // release would stop silently.
             if (versionExists(candidateVersion)) {
-              core.info(
-                `Version ${candidateVersion} already exists in git tags or npm. Skipping release.`,
+              throw new Error(
+                `Version ${candidateVersion} already exists in git tags or npm, but npm's highest version is ${formatVersion(highestPublishedVersion)}. Remove the stray tag or publish that version by hand.`,
               );
-              core.setOutput('skip_reason', 'version-exists');
-              core.setOutput('version', candidateVersion);
-              return;
             }
 
             core.info(`Resolved publish version ${candidateVersion}.`);
             core.setOutput('version', candidateVersion);
 
       - name: Install Release Dependencies
-        if: steps.release_mode.outputs.mode != 'skip' && steps.publish_version.outputs.skip_reason == ''
+        if: steps.release_mode.outputs.mode != 'skip'
         run: npm ci
 
       - name: Build Release
-        if: steps.release_mode.outputs.mode != 'skip' && steps.publish_version.outputs.skip_reason == ''
+        if: steps.release_mode.outputs.mode != 'skip'
         run: npm run build
 
       # Guard against publishing a stale dist/ (npm 2.3.7 shipped post-#195
       # source recipes with a pre-#195 bundle). Always build in this job first.
       - name: Verify Release Artifact
-        if: steps.release_mode.outputs.mode != 'skip' && steps.publish_version.outputs.skip_reason == ''
+        if: steps.release_mode.outputs.mode != 'skip'
         run: |
           test -f dist/index.js
           test -f dist/types/index.d.ts
 
       - name: Create Release
-        if: steps.release_mode.outputs.mode != 'skip' && steps.publish_version.outputs.skip_reason == ''
+        if: steps.release_mode.outputs.mode != 'skip'
         env:
           GITHUB_TOKEN: ${{ secrets.ADMIN_TOKEN }}
         run: |
           # Never add --prerelease or Auto's only-graduate mode. Both make Auto
           # recalculate the version and ignore --use-version.
           npx --no-install auto shipit --use-version "${{ steps.publish_version.outputs.version }}"
-
-      - name: Skip Existing Release
-        if: steps.publish_version.outputs.skip_reason == 'version-exists'
-        run: echo "Version already exists. Skipping release."
 
       - name: Skip Release
         if: steps.release_mode.outputs.mode == 'skip'
