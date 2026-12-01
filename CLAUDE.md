@@ -198,11 +198,12 @@ This project uses **Auto** for automated releases:
 - **Trigger**: Every push to `main` runs the release workflow
 - **Main branch**: `main` is the release branch
 - **Merge strategy**: Release resolution assumes squash merges and reads the PR number from the squash commit title when possible
-- **Publishing behavior**: A merged PR with a manual `major`, `minor`, or `patch` label publishes a prerelease by default
-- **Stable releases**: Add the manual `release` label to promote that PR to a stable `latest` release
-- **Version source of truth**: Published npm versions are used to choose the next version; `package.json` is only a fallback when there is no published history yet
-- **Version format**: No `v` prefix (e.g., `0.0.38-0`)
-- **Automatic labels**: Conventional Commit title types sync PR-type labels automatically, but `major`, `minor`, `patch`, `release`, and `skip-release` remain manual labels
+- **Publishing behavior**: A merged PR with a `major`, `minor`, or `patch` label publishes a stable release to npm's `latest` dist-tag. There is no prerelease path.
+- **npm login**: npm accepts publishes from `release.yml` by checking the workflow's GitHub identity token (`id-token: write`). No npm token is stored. Do not add `NPM_TOKEN` back, and keep `setRcToken: false` in `.autorc`.
+- **Version source of truth**: The workflow takes the highest published npm version, drops any prerelease suffix, and applies the PR's bump (`4.15.0-0` + `minor` = `4.16.0`). `package.json` is only a fallback when there is no published history yet
+- **Never add `--prerelease`** to `auto shipit`: Auto then recalculates the version and ignores `--use-version`
+- **Version format**: No `v` prefix (e.g., `4.16.0`)
+- **Automatic labels**: Conventional Commit title types sync PR-type labels automatically, but `major`, `minor`, `patch`, and `skip-release` remain manual labels
 - **Labels**: Defined in `.autorc` for changelog generation (💥 Breaking Change, 🚀 Enhancement, 🐛 Bug Fix, etc.)
 - **CHANGELOG**: Auto-generated in `CHANGELOG.md`
 
