@@ -1,3 +1,16 @@
+# 4.17.1 (Tue Dec 01 2026)
+
+#### 🐛 Bug Fixes
+
+- fix(patch): clicking an interactive Card runs its onClick; Card forwards onClick to its button and link [#274](https://github.com/Cetec-ERP/Cetec-Design-System/pull/274) ([@claude](https://github.com/claude) [@MikeCongdon1](https://github.com/MikeCongdon1))
+
+#### Authors: 2
+
+- Claude ([@claude](https://github.com/claude))
+- Mike Congdon ([@MikeCongdon1](https://github.com/MikeCongdon1))
+
+---
+
 # 4.17.0 (Tue Dec 01 2026)
 
 #### 🚀 Features
