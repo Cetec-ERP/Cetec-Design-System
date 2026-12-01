@@ -23,6 +23,10 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
+      # npm checks this workflow's GitHub identity token before it accepts a
+      # publish, so no npm token is stored in this repo. The package's npm
+      # settings must name this repo and this workflow file (release.yml).
+      id-token: write
     steps:
       - uses: actions/checkout@v5
         with:
@@ -36,6 +40,10 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 24.x
+
+      # Publishing with the GitHub identity token needs npm 11.5.1 or newer.
+      - name: Use npm 11.5.1 or newer
+        run: npm install -g npm@^11.5.1
 
       - name: Cache node modules
         uses: actions/cache@v5
@@ -52,7 +60,6 @@ jobs:
           github-token: ${{ secrets.ADMIN_TOKEN }}
           script: |
             const semverLabels = new Set(['major', 'minor', 'patch']);
-            const stableReleaseLabel = 'release';
             const skipReleaseLabel = 'skip-release';
             const targetBranch = 'main';
             const headCommitMessage = context.payload.head_commit?.message ?? '';
@@ -142,7 +149,6 @@ jobs:
 
             const labels = mergedPr.labels.map((label) => label.name);
             const hasSemverLabel = labels.some((label) => semverLabels.has(label));
-            const hasStableReleaseLabel = labels.includes(stableReleaseLabel);
             const hasSkipReleaseLabel = labels.includes(skipReleaseLabel);
             const semverLabel = labels.find((label) => semverLabels.has(label)) ?? '';
 
@@ -155,7 +161,7 @@ jobs:
               return;
             }
 
-            core.setOutput('mode', hasStableReleaseLabel ? 'latest' : 'next');
+            core.setOutput('mode', 'release');
             core.setOutput('semver_label', semverLabel);
 
       - name: Resolve Publish Version
@@ -163,14 +169,12 @@ jobs:
         id: publish_version
         uses: actions/github-script@v8
         env:
-          RELEASE_MODE: ${{ steps.release_mode.outputs.mode }}
           RELEASE_SEMVER_LABEL: ${{ steps.release_mode.outputs.semver_label }}
         with:
           script: |
             const { readFileSync } = require('node:fs');
             const { execFileSync } = require('node:child_process');
 
-            const releaseMode = process.env.RELEASE_MODE;
             const releaseSemverLabel = process.env.RELEASE_SEMVER_LABEL;
             const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
             const packageName = packageJson.name;
@@ -294,17 +298,6 @@ jobs:
               });
             };
 
-            const toPrereleaseVersion = (version) => {
-              const parsed = parseVersion(version);
-
-              return `${formatVersion({
-                major: parsed.major,
-                minor: parsed.minor,
-                patch: parsed.patch,
-                prerelease: '',
-              })}-0`;
-            };
-
             const listTags = (pattern) =>
               execFileSync('git', ['tag', '--list', pattern], {
                 encoding: 'utf8',
@@ -345,24 +338,9 @@ jobs:
             const publishedVersions = listPublishedVersions();
             const publishedVersionSet = new Set(publishedVersions);
             const parsedPublishedVersions = publishedVersions.map(parseVersion);
-            const stablePublishedVersions = parsedPublishedVersions.filter(
-              (version) => !version.prerelease,
-            );
 
-            const hasPublishedVersion = (version) =>
-              publishedVersionSet.has(version);
-
-            const versionExists = (version) => {
-              if (hasTag(version) || hasPublishedVersion(version)) return true;
-              // Auto publishes with its own -next.0 format instead of our -0 suffix.
-              // Treat the Auto-format equivalent as a collision to avoid duplicate versions.
-              const parsed = parseVersion(version);
-              if (parsed.prerelease === '0') {
-                const autoFormat = `${parsed.major}.${parsed.minor}.${parsed.patch}-next.0`;
-                return hasTag(autoFormat) || hasPublishedVersion(autoFormat);
-              }
-              return false;
-            };
+            const versionExists = (version) =>
+              hasTag(version) || publishedVersionSet.has(version);
 
             if (!['major', 'minor', 'patch'].includes(releaseSemverLabel)) {
               throw new Error(`Unsupported release semver label: ${releaseSemverLabel}`);
@@ -373,86 +351,54 @@ jobs:
               parsedPublishedVersions.length > 0
                 ? parsedPublishedVersions.sort(compareVersions).at(-1)
                 : packageVersion;
-            const highestStableVersion =
-              stablePublishedVersions.length > 0
-                ? stablePublishedVersions.sort(compareVersions).at(-1)
-                : packageVersion;
 
-            if (!highestPublishedVersion || !highestStableVersion) {
+            if (!highestPublishedVersion) {
               throw new Error('Failed to resolve a release baseline version.');
             }
 
-            let candidateVersion;
+            // Bump from the highest published version, prereleases included.
+            // applyBump drops any prerelease suffix, so 4.15.0-0 + minor = 4.16.0.
+            const candidateVersion = applyBump(
+              formatVersion(highestPublishedVersion),
+              releaseSemverLabel,
+            );
 
-            if (releaseMode === 'latest') {
-              candidateVersion = applyBump(
-                formatVersion(highestStableVersion),
-                releaseSemverLabel,
-              );
-            } else {
-              candidateVersion = toPrereleaseVersion(
-                applyBump(formatVersion(highestPublishedVersion), releaseSemverLabel),
-              );
-            }
-
-            while (versionExists(candidateVersion)) {
-              if (releaseMode === 'latest') {
-                core.info(
-                  `Stable version ${candidateVersion} already exists in git tags or npm. Skipping release.`,
-                );
-                core.setOutput('skip_reason', 'stable-version-exists');
-                core.setOutput('version', candidateVersion);
-                core.setOutput('shipit_args', '');
-                return;
-              }
-
-              core.info(
-                `Prerelease version ${candidateVersion} already exists in git tags or npm. Advancing patch version.`,
-              );
-              candidateVersion = toPrereleaseVersion(
-                applyBump(candidateVersion, 'patch'),
+            // Fail instead of skipping. A green skip here would hide a tag
+            // that exists without a matching npm version, and every later
+            // release would stop silently.
+            if (versionExists(candidateVersion)) {
+              throw new Error(
+                `Version ${candidateVersion} already exists in git tags or npm, but npm's highest version is ${formatVersion(highestPublishedVersion)}. Remove the stray tag or publish that version by hand.`,
               );
             }
 
-            const npmTag = releaseMode === 'next' ? 'next' : 'latest';
-            const githubPrereleaseArg =
-              releaseMode === 'next' ? '--prerelease' : '';
-
-            core.info(`Resolved publish version ${candidateVersion} for ${releaseMode} release mode.`);
+            core.info(`Resolved publish version ${candidateVersion}.`);
             core.setOutput('version', candidateVersion);
-            core.setOutput('npm_tag', npmTag);
-            core.setOutput('github_prerelease_arg', githubPrereleaseArg);
 
       - name: Install Release Dependencies
-        if: steps.release_mode.outputs.mode != 'skip' && steps.publish_version.outputs.skip_reason == ''
+        if: steps.release_mode.outputs.mode != 'skip'
         run: npm ci
 
       - name: Build Release
-        if: steps.release_mode.outputs.mode != 'skip' && steps.publish_version.outputs.skip_reason == ''
+        if: steps.release_mode.outputs.mode != 'skip'
         run: npm run build
 
       # Guard against publishing a stale dist/ (npm 2.3.7 shipped post-#195
       # source recipes with a pre-#195 bundle). Always build in this job first.
       - name: Verify Release Artifact
-        if: steps.release_mode.outputs.mode != 'skip' && steps.publish_version.outputs.skip_reason == ''
+        if: steps.release_mode.outputs.mode != 'skip'
         run: |
           test -f dist/index.js
           test -f dist/types/index.d.ts
 
       - name: Create Release
-        if: steps.release_mode.outputs.mode != 'skip' && steps.publish_version.outputs.skip_reason == ''
+        if: steps.release_mode.outputs.mode != 'skip'
         env:
           GITHUB_TOKEN: ${{ secrets.ADMIN_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_TAG: ${{ steps.publish_version.outputs.npm_tag }}
         run: |
-          # Do not enable Auto's only-graduate mode: it routes through `next`,
-          # which recalculates the version and ignores --use-version.
-          npx --no-install auto shipit --use-version "${{ steps.publish_version.outputs.version }}" ${{ steps.publish_version.outputs.github_prerelease_arg }}
-
-      - name: Skip Existing Stable Release
-        if: steps.publish_version.outputs.skip_reason == 'stable-version-exists'
-        run: echo "Stable version already exists. Skipping release."
+          # Never add --prerelease or Auto's only-graduate mode. Both make Auto
+          # recalculate the version and ignore --use-version.
+          npx --no-install auto shipit --use-version "${{ steps.publish_version.outputs.version }}"
 
       - name: Skip Release
         if: steps.release_mode.outputs.mode == 'skip'

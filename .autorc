@@ -1,5 +1,5 @@
 {
-    plugins: ['released', ['npm', { exact: true } ]],
+    plugins: ['released', ['npm', { exact: true, setRcToken: false } ]],
     baseBranch: 'main',
     noVersionPrefix: true,
     noDefaultLabels: true,
@@ -28,12 +28,6 @@
         description: 'Prevent Auto from publishing a release for this PR when it is merged',
         releaseType: 'skip',
         color: '#bf5416',
-      },
-      {
-        name: 'release',
-        description: 'Graduate the merge from a prerelease publish to a stable latest release',
-        releaseType: 'release',
-        color: '#007f70',
       },
       {
         name: 'changes',
