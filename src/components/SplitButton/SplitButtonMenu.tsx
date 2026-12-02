@@ -73,12 +73,8 @@ export const SplitButtonMenu = (props: SplitButtonMenuProps) => {
     if (closedByReason) onOpenChange?.(false);
   }, [closedByReason, onOpenChange]);
 
-  // The toggle blocks clicks while disabled, but the arrow keys would still
-  // ask the menu to open. Menu should ignore a trigger with `aria-disabled`
-  // itself (Cetec-ERP/Cetec-Design-System#278). When it does, the
-  // `menuDisabled && nextOpen` check below can be removed.
+  // Menu ignores open requests while the toggle is `aria-disabled`.
   const handleOpenChange = (nextOpen: boolean) => {
-    if (menuDisabled && nextOpen) return;
     if (open === undefined) setUncontrolledOpen(nextOpen);
     onOpenChange?.(nextOpen);
   };

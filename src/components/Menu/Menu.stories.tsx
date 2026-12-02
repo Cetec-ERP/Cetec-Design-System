@@ -13,6 +13,7 @@ import { Box } from '../Box';
 import { BreakpointIndicator } from '../BreakpointIndicator';
 import { Button } from '../Button';
 import { FormField } from '../FormField';
+import { IconButton } from '../IconButton';
 import { Text } from '../Text';
 import { TextInput } from '../TextInput';
 
@@ -1360,4 +1361,58 @@ export const PanelAsMobileNav: Story = {
     await waitFor(() => expect(item(/more actions/i)).toHaveFocus());
   },
   parameters: { controls: { disable: true } },
+};
+
+export const DisabledTrigger: Story = {
+  name: 'Test: trigger with a disabled reason',
+  // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
+  tags: ['!dev', '!autodocs'],
+  render: () => (
+    // Room above for the reason tooltips.
+    <HStack gap="12" pt="64">
+      <Menu
+        trigger={
+          <Button disabledReason="You need the Editor role.">Actions</Button>
+        }
+      >
+        <MenuItem label="Edit" />
+        <MenuItem label="Archive" />
+      </Menu>
+      <Menu
+        trigger={
+          <IconButton
+            iconName="dots"
+            altText="More actions"
+            disabledReason="You need the Editor role."
+          />
+        }
+      >
+        <MenuItem label="Duplicate" />
+      </Menu>
+    </HStack>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+
+    // A trigger with `aria-disabled` stays focusable to show its reason, but
+    // no key or click opens its menu.
+    for (const name of ['Actions', 'More actions']) {
+      const trigger = canvas.getByRole('button', { name });
+      await expect(trigger).toHaveAttribute('aria-disabled', 'true');
+      trigger.focus();
+      await expect(trigger).toHaveFocus();
+      for (const key of ['{ArrowDown}', '{ArrowUp}', '{Enter}', ' ']) {
+        await userEvent.keyboard(key);
+        await expect(body.queryByRole('menu')).toBeNull();
+      }
+      await userEvent.click(trigger);
+      await expect(body.queryByRole('menu')).toBeNull();
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      // Close the reason tooltip, so the snapshot does not depend on it.
+      await userEvent.unhover(trigger);
+      trigger.blur();
+      await waitFor(() => expect(body.queryByRole('tooltip')).toBeNull());
+    }
+  },
 };
