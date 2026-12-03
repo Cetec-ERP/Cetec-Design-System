@@ -914,17 +914,32 @@ export const KeyboardTokenEditing: Story = {
     await userEvent.keyboard('{Backspace}');
     await waitFor(() => expect(removeTypeScript).toHaveFocus());
     await expect(removeTypeScript).toBeInTheDocument();
-    await userEvent.keyboard('{Backspace}');
-    await expect(
-      canvas.queryByRole('button', { name: 'Remove TypeScript' }),
-    ).not.toBeInTheDocument();
-    // Focus moves to the previous token; the listbox stays open. Wait for
-    // both so the story always ends in the same state.
-    await waitFor(() =>
-      expect(
-        canvas.getByRole('button', { name: 'Remove React' }),
-      ).toHaveFocus(),
-    );
+    // Catch focus falling to the document when the focused token is removed,
+    // even if a later animation frame restores it before the final assertion.
+    let focusStayedWithin = true;
+    const observer = new MutationObserver(() => {
+      if (!canvasElement.contains(canvasElement.ownerDocument.activeElement)) {
+        focusStayedWithin = false;
+      }
+    });
+    observer.observe(canvasElement, { childList: true, subtree: true });
+    try {
+      await userEvent.keyboard('{Backspace}');
+      await waitFor(() =>
+        expect(
+          canvas.queryByRole('button', { name: 'Remove TypeScript' }),
+        ).not.toBeInTheDocument(),
+      );
+      await waitFor(() =>
+        expect(
+          canvas.getByRole('button', { name: 'Remove React' }),
+        ).toHaveFocus(),
+      );
+    } finally {
+      observer.disconnect();
+    }
+    await expect(focusStayedWithin).toBe(true);
+    // Focus stays on the previous token and the listbox stays open.
     await within(document.body).findByRole('listbox');
   },
   parameters: { controls: { disable: true } },

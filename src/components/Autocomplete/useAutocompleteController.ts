@@ -495,14 +495,14 @@ export const useAutocompleteController = (props: AutocompleteProps) => {
 
       if (event.key === 'Backspace' || event.key === 'Delete') {
         event.preventDefault();
+        // Move focus before removing the focused token. Otherwise focus falls
+        // to the document until the next frame and the popup can dismiss.
+        if (index > 0) {
+          focusToken(index - 1);
+        } else {
+          focusInput();
+        }
         removeSelectedValue(selectedValue, label);
-        requestAnimationFrame(() => {
-          if (index > 0) {
-            focusToken(index - 1);
-          } else {
-            focusInput();
-          }
-        });
       }
     },
     [focusInput, focusToken, removeSelectedValue, visibleSelectedValues.length],
