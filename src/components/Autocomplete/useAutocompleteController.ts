@@ -315,6 +315,10 @@ export const useAutocompleteController = (props: AutocompleteProps) => {
       }
 
       setActiveIndex(null);
+      // A completed selection uses up the arrow-key intent. In multiple mode
+      // the popup stays open with the first option highlighted, and leaving
+      // the field must not apply that option as well.
+      keyboardNavigatedRef.current = false;
       if (restoreFocus) {
         requestAnimationFrame(focusInput);
       }

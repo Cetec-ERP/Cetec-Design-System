@@ -589,10 +589,16 @@ export const BlurAppliesHighlightedOption: Story = {
     await userEvent.click(technology);
     await userEvent.type(technology, 'type');
     await userEvent.tab();
-    const technologyChips = await canvas.findAllByRole('button', {
+    // The Search chip already matches, so wait until the deferred blur adds
+    // the second chip before reading the list.
+    await waitFor(() =>
+      expect(
+        canvas.getAllByRole('button', { name: 'Remove TypeScript' }),
+      ).toHaveLength(2),
+    );
+    const technologyChips = canvas.getAllByRole('button', {
       name: 'Remove TypeScript',
     });
-    await expect(technologyChips).toHaveLength(2);
     await userEvent.click(technologyChips[1] as HTMLElement);
 
     // Tabbing through an empty field applies nothing, though focus
