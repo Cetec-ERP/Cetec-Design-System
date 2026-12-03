@@ -672,6 +672,55 @@ export const BlurAppliesHighlightedOptionEdges: Story = {
   parameters: { controls: { disable: true } },
 };
 
+export const ExplicitSelectionEndsArrowIntent: Story = {
+  name: 'Test: an explicit pick ends arrow-key intent, multiple',
+  // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
+  tags: ['!dev', '!autodocs'],
+  render: () => (
+    <Box w="sm" display="flex" flexDirection="column" gap="12">
+      <Autocomplete multiple aria-label="Tools">
+        {renderOptions()}
+      </Autocomplete>
+      <Button type="button">Next field</Button>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const tools = canvas.getByRole('combobox', { name: 'Tools' });
+
+    // Arrow down, then click an option. The click is the explicit pick.
+    await userEvent.click(tools);
+    await userEvent.type(tools, 'vit');
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.click(
+      await body.findByRole('option', { name: /vite build tooling/i }),
+    );
+    await canvas.findByRole('button', { name: 'Remove Vite' });
+    await waitFor(() => expect(tools).toHaveFocus());
+    await expect(tools).toHaveValue('');
+    // The popup stays open with the first option highlighted.
+    await expect(tools).toHaveAttribute('aria-expanded', 'true');
+
+    // Tab leaves the field. The arrow key was used up by the pick, so the
+    // highlighted first option is not added as a second chip.
+    await userEvent.tab();
+    await waitFor(() =>
+      expect(tools).toHaveAttribute('aria-expanded', 'false'),
+    );
+    await expect(
+      canvas.getByRole('button', { name: 'Next field' }),
+    ).toHaveFocus();
+    await expect(
+      canvas.getAllByRole('button', { name: /^Remove / }),
+    ).toHaveLength(1);
+    await expect(
+      canvas.queryByRole('button', { name: 'Remove React' }),
+    ).not.toBeInTheDocument();
+  },
+  parameters: { controls: { disable: true } },
+};
+
 export const ScrollableListbox: Story = {
   render: () => (
     <Box w="sm">
@@ -845,7 +894,7 @@ export const TechnologyAssignmentExample: Story = {
         <FormField
           label="Technology"
           labelFor="project-stack"
-          helpText="Type to search. Enter or blur keeps a contains search; arrow to a catalog row and Enter for an exact pick. Custom values are single-select only."
+          helpText="Type to search. Enter or blur keeps a contains search; arrow to a catalog row, then Enter or blur, for an exact pick. Custom values are single-select only."
         >
           <Autocomplete
             id="project-stack"
