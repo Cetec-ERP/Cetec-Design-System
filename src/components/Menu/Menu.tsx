@@ -167,7 +167,9 @@ const withLevelScopedKeys = (nodes: ReactNode, levelKey: string) => {
  *
  * Use `MenuItem`, `MenuGroup`, and `SubMenu` as children. A triggered menu
  * restores the trigger relationship through Floating UI and dismisses on Escape
- * or outside press. Use an inline menu when the list should always be visible.
+ * or outside press. A trigger marked `aria-disabled`, such as a `Button` with a
+ * `disabledReason`, does not open the menu. Use an inline menu when the list
+ * should always be visible.
  *
  * @example
  * ```tsx
@@ -226,7 +228,20 @@ export const Menu = (props: MenuProps) => {
   const isOpen = isControlled ? open : uncontrolledOpen;
   const isMenuVisible = hasReference ? isOpen : true;
 
+  // The trigger element, read when an open request arrives.
+  const triggerElementRef = useRef<Element | null>(null);
+
   const setOpenState = (nextOpen: boolean, _event?: Event, reason?: string) => {
+    // A trigger with `aria-disabled` (for example a Button with a
+    // `disabledReason`) stays focusable to show its reason. Its click guard
+    // blocks clicks, but the arrow keys and hover would still open the menu.
+    if (
+      nextOpen &&
+      triggerElementRef.current?.getAttribute('aria-disabled') === 'true'
+    ) {
+      return;
+    }
+
     if (!nextOpen && (reason === 'hover' || reason === 'safe-polygon')) {
       if (
         triggerInteraction === 'hover' ||
@@ -901,6 +916,7 @@ export const Menu = (props: MenuProps) => {
   const mergedTriggerRef = useMergeRefs([
     triggerRefProp,
     floating.refs.setReference,
+    triggerElementRef,
   ]);
 
   if (shouldRenderInline) {
