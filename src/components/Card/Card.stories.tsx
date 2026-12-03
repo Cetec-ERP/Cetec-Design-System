@@ -1,4 +1,4 @@
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { HStack, VStack, Grid, Flex, Wrap } from '@styled-system/jsx';
 
@@ -219,6 +219,57 @@ export const ClickHandler: Story = {
     await userEvent.click(disabledLink, { pointerEventsCheck: 0 });
     await expect(linkClick).toHaveBeenCalledTimes(1);
     await expect(location.href).toBe(urlBefore);
+  },
+};
+
+export const DisabledLinkKeyboard: Story = {
+  name: 'Test: keyboard on a disabled link card',
+  // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
+  tags: ['!dev', '!autodocs'],
+  args: { onClick: fn() },
+  render: (args) => (
+    <HStack gap="16" p="16">
+      <Button>Start here</Button>
+      <Card href="#disabled-link-target" onClick={args.onClick} disabled>
+        <Text p="16">Disabled link card</Text>
+      </Card>
+    </HStack>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const doc = canvasElement.ownerDocument;
+    const disabledLink = canvas.getByRole('link', {
+      name: 'Disabled link card',
+    });
+
+    // Record any click that would follow a link, then stop it, so a broken
+    // card fails this check instead of leaving the test page.
+    const followedLinks: string[] = [];
+    const recordFollowedLink = (event: MouseEvent) => {
+      const anchor = (event.target as Element).closest('a[href]');
+      if (anchor && !event.defaultPrevented) {
+        followedLinks.push(anchor.getAttribute('href') ?? '');
+      }
+      event.preventDefault();
+    };
+    doc.addEventListener('click', recordFollowedLink);
+
+    try {
+      // Tab reaches the disabled link card, so a keyboard user can find it
+      // and hear that it is disabled.
+      await userEvent.click(canvas.getByRole('button', { name: 'Start here' }));
+      await userEvent.tab();
+      await waitFor(() => expect(disabledLink).toHaveFocus());
+
+      // Enter neither calls onClick nor follows the link, and focus stays on
+      // the card.
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(disabledLink).toHaveFocus());
+      await expect(args.onClick).not.toHaveBeenCalled();
+      await expect(followedLinks).toEqual([]);
+    } finally {
+      doc.removeEventListener('click', recordFollowedLink);
+    }
   },
 };
 
