@@ -810,9 +810,22 @@ type NestedDialogsExampleProps = {
    * owns both dialogs.
    */
   layout: 'inside' | 'sibling';
+  /**
+   * Called when saving starts, with the function that finishes the save. By
+   * default the save finishes after 600 ms. A test passes its own handler, so
+   * the test decides when the save ends.
+   */
+  onSaveStart?: (finishSave: () => void) => void;
 };
 
-const NestedDialogsExample = ({ layout }: NestedDialogsExampleProps) => {
+const finishSaveAfterDelay = (finishSave: () => void) => {
+  window.setTimeout(finishSave, 600);
+};
+
+const NestedDialogsExample = ({
+  layout,
+  onSaveStart = finishSaveAfterDelay,
+}: NestedDialogsExampleProps) => {
   const [entryOpen, setEntryOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -825,10 +838,10 @@ const NestedDialogsExample = ({ layout }: NestedDialogsExampleProps) => {
 
   const save = () => {
     setSaving(true);
-    window.setTimeout(() => {
+    onSaveStart(() => {
       setSaving(false);
       setAccountOpen(false);
-    }, 600);
+    });
   };
 
   const accountDialog = (
@@ -924,11 +937,29 @@ const expectOnlyEntryOpen = async (canvasElement: HTMLElement) => {
   ).toBeVisible();
 };
 
-const nestedEscapeTest = async ({
-  canvasElement,
-}: {
-  canvasElement: HTMLElement;
-}) => {
+// Holds a test story's pending save, so the play function finishes the save
+// when it is ready instead of waiting for a timer.
+const createSaveSignal = () => {
+  let pending: (() => void) | null = null;
+  return {
+    start: (finishSave: () => void) => {
+      pending = finishSave;
+    },
+    finish: () => {
+      const finishSave = pending;
+      pending = null;
+      finishSave?.();
+      return finishSave !== null;
+    },
+  };
+};
+
+type SaveSignal = ReturnType<typeof createSaveSignal>;
+
+const nestedEscapeTest = async (
+  { canvasElement }: { canvasElement: HTMLElement },
+  saveSignal: SaveSignal,
+) => {
   const body = within(canvasElement.ownerDocument.body);
   await openEntryDialog(canvasElement);
 
@@ -953,10 +984,20 @@ const nestedEscapeTest = async ({
     expect(body.getByRole('button', { name: 'Saving…' })).toBeDisabled(),
   );
   await userEvent.keyboard('{Escape}');
-  expect(body.getByRole('dialog', { name: 'Choose account' })).toBeVisible();
+  // Check the committed state, not visibility. A dialog that starts closing
+  // stays visible for its 150 ms exit animation, with `data-state="closing"`.
+  expect(body.getByRole('dialog', { name: 'Choose account' })).toHaveAttribute(
+    'data-state',
+    'open',
+  );
   expect(
     body.getByRole('dialog', { name: 'Edit entry', hidden: true }),
-  ).toBeVisible();
+  ).toHaveAttribute('data-state', 'open');
+  expect(body.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+
+  // The save ends only when the test finishes it. Then the child closes and
+  // the parent stays open.
+  expect(saveSignal.finish()).toBe(true);
   await expectOnlyEntryOpen(canvasElement);
 
   // 4. One more Escape closes the parent.
@@ -992,10 +1033,18 @@ const nestedPressTest = async ({
   await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
 };
 
+const nestedEscapeInsideSave = createSaveSignal();
+const nestedEscapeSiblingSave = createSaveSignal();
+
 export const NestedEscapeInside: Story = {
   name: 'Test: nested Escape, child inside parent',
-  render: () => <NestedDialogsExample layout="inside" />,
-  play: nestedEscapeTest,
+  render: () => (
+    <NestedDialogsExample
+      layout="inside"
+      onSaveStart={nestedEscapeInsideSave.start}
+    />
+  ),
+  play: (context) => nestedEscapeTest(context, nestedEscapeInsideSave),
   // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
   // Ends with both dialogs closed, like "Ex: Nested dialogs".
   tags: ['!dev', '!autodocs', '!snapshot'],
@@ -1003,8 +1052,13 @@ export const NestedEscapeInside: Story = {
 
 export const NestedEscapeSibling: Story = {
   name: 'Test: nested Escape, child beside parent',
-  render: () => <NestedDialogsExample layout="sibling" />,
-  play: nestedEscapeTest,
+  render: () => (
+    <NestedDialogsExample
+      layout="sibling"
+      onSaveStart={nestedEscapeSiblingSave.start}
+    />
+  ),
+  play: (context) => nestedEscapeTest(context, nestedEscapeSiblingSave),
   // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
   // Ends with both dialogs closed, like "Ex: Nested dialogs".
   tags: ['!dev', '!autodocs', '!snapshot'],
