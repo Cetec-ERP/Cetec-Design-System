@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 
 import { Flex, Grid, VStack } from '@styled-system/jsx';
 
@@ -797,4 +797,287 @@ export const FloatingContent: Story = {
 
     expect(floatingZIndex).toBeGreaterThan(dialogZIndex);
   },
+};
+
+// ============================================================================
+// NESTED DIALOGS
+// ============================================================================
+
+type NestedDialogsExampleProps = {
+  /**
+   * `inside` renders the child dialog inside the parent's content. `sibling`
+   * renders it next to the parent, as an app does when one page component
+   * owns both dialogs.
+   */
+  layout: 'inside' | 'sibling';
+  /**
+   * Called when saving starts, with the function that finishes the save. By
+   * default the save finishes after 600 ms. A test passes its own handler, so
+   * the test decides when the save ends.
+   */
+  onSaveStart?: (finishSave: () => void) => void;
+};
+
+const finishSaveAfterDelay = (finishSave: () => void) => {
+  window.setTimeout(finishSave, 600);
+};
+
+const NestedDialogsExample = ({
+  layout,
+  onSaveStart = finishSaveAfterDelay,
+}: NestedDialogsExampleProps) => {
+  const [entryOpen, setEntryOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // The child refuses to close while it saves, as a form dialog does.
+  const handleAccountOpenChange = (next: boolean) => {
+    if (!next && saving) return;
+    setAccountOpen(next);
+  };
+
+  const save = () => {
+    setSaving(true);
+    onSaveStart(() => {
+      setSaving(false);
+      setAccountOpen(false);
+    });
+  };
+
+  const accountDialog = (
+    <ModalWrapper
+      open={accountOpen}
+      onOpenChange={handleAccountOpenChange}
+      size="sm"
+      aria-label="Choose account"
+    >
+      <ModalHeader title="Choose account" showCloseButton={false} />
+      <ModalBody>
+        <Text>Pick the account for this split.</Text>
+      </ModalBody>
+      <ModalFooter>
+        <Button
+          variant="ghost"
+          disabled={saving}
+          onClick={() => handleAccountOpenChange(false)}
+        >
+          Cancel
+        </Button>
+        <Button variant="primary" disabled={saving} onClick={save}>
+          {saving ? 'Saving…' : 'Save account'}
+        </Button>
+      </ModalFooter>
+    </ModalWrapper>
+  );
+
+  return (
+    <>
+      <Button onClick={() => setEntryOpen(true)}>Edit entry</Button>
+      <ModalWrapper
+        open={entryOpen}
+        onOpenChange={setEntryOpen}
+        size="md"
+        aria-label="Edit entry"
+      >
+        <ModalHeader title="Edit entry" showCloseButton />
+        <ModalBody>
+          <Text>
+            The account dialog opens on top of this one. Escape and outside
+            presses close only the dialog on top.
+          </Text>
+          <Button onClick={() => setAccountOpen(true)}>Choose account</Button>
+        </ModalBody>
+        <ModalFooter>
+          <Button variant="ghost" onClick={() => setEntryOpen(false)}>
+            Close
+          </Button>
+        </ModalFooter>
+        {layout === 'inside' ? accountDialog : null}
+      </ModalWrapper>
+      {layout === 'sibling' ? accountDialog : null}
+    </>
+  );
+};
+
+export const ExNestedDialogs: Story = {
+  name: 'Ex: Nested dialogs',
+  render: () => <NestedDialogsExample layout="inside" />,
+};
+
+const openEntryDialog = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  await userEvent.click(canvas.getByRole('button', { name: 'Edit entry' }));
+  const entry = await body.findByRole('dialog', { name: 'Edit entry' });
+  await waitFor(() =>
+    expect(entry).toContainElement(document.activeElement as HTMLElement),
+  );
+  return entry;
+};
+
+const openAccountDialog = async (canvasElement: HTMLElement) => {
+  const body = within(canvasElement.ownerDocument.body);
+  await userEvent.click(body.getByRole('button', { name: 'Choose account' }));
+  const account = await body.findByRole('dialog', { name: 'Choose account' });
+  await waitFor(() =>
+    expect(account).toContainElement(document.activeElement as HTMLElement),
+  );
+  return account;
+};
+
+// While the child is open, it hides the parent from the accessibility tree, so
+// queries for the parent pass `hidden: true`.
+const expectOnlyEntryOpen = async (canvasElement: HTMLElement) => {
+  const body = within(canvasElement.ownerDocument.body);
+  await waitFor(() =>
+    expect(body.queryByRole('dialog', { name: 'Choose account' })).toBeNull(),
+  );
+  expect(
+    body.getByRole('dialog', { name: 'Edit entry', hidden: true }),
+  ).toBeVisible();
+};
+
+// Holds a test story's pending save, so the play function finishes the save
+// when it is ready instead of waiting for a timer.
+const createSaveSignal = () => {
+  let pending: (() => void) | null = null;
+  return {
+    start: (finishSave: () => void) => {
+      pending = finishSave;
+    },
+    finish: () => {
+      const finishSave = pending;
+      pending = null;
+      finishSave?.();
+      return finishSave !== null;
+    },
+  };
+};
+
+type SaveSignal = ReturnType<typeof createSaveSignal>;
+
+const nestedEscapeTest = async (
+  { canvasElement }: { canvasElement: HTMLElement },
+  saveSignal: SaveSignal,
+) => {
+  const body = within(canvasElement.ownerDocument.body);
+  await openEntryDialog(canvasElement);
+
+  // 1. Escape right after the child opens, while focus is still on the
+  // trigger in the parent, closes only the child.
+  const chooseAccount = body.getByRole('button', { name: 'Choose account' });
+  fireEvent.click(chooseAccount);
+  fireEvent.keyDown(chooseAccount, { key: 'Escape' });
+  await expectOnlyEntryOpen(canvasElement);
+
+  // 2. Escape after focus moves into the child closes only the child.
+  await openAccountDialog(canvasElement);
+  await userEvent.keyboard('{Escape}');
+  await expectOnlyEntryOpen(canvasElement);
+
+  // 3. Escape after the child disables its focused submit button reaches
+  // the document, not either dialog. The child refuses to close while it
+  // saves, and the request does not fall through to the parent.
+  await openAccountDialog(canvasElement);
+  await userEvent.click(body.getByRole('button', { name: 'Save account' }));
+  await waitFor(() =>
+    expect(body.getByRole('button', { name: 'Saving…' })).toBeDisabled(),
+  );
+  await userEvent.keyboard('{Escape}');
+  // Check the committed state, not visibility. A dialog that starts closing
+  // stays visible for its 150 ms exit animation, with `data-state="closing"`.
+  expect(body.getByRole('dialog', { name: 'Choose account' })).toHaveAttribute(
+    'data-state',
+    'open',
+  );
+  expect(
+    body.getByRole('dialog', { name: 'Edit entry', hidden: true }),
+  ).toHaveAttribute('data-state', 'open');
+  expect(body.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+
+  // The save ends only when the test finishes it. Then the child closes and
+  // the parent stays open.
+  expect(saveSignal.finish()).toBe(true);
+  await expectOnlyEntryOpen(canvasElement);
+
+  // 4. One more Escape closes the parent.
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
+};
+
+const nestedPressTest = async ({
+  canvasElement,
+}: {
+  canvasElement: HTMLElement;
+}) => {
+  const body = within(canvasElement.ownerDocument.body);
+  await openEntryDialog(canvasElement);
+
+  // A press inside the child leaves both dialogs open.
+  const account = await openAccountDialog(canvasElement);
+  await userEvent.click(within(account).getByText(/pick the account/i));
+  expect(body.getByRole('dialog', { name: 'Choose account' })).toBeVisible();
+  expect(
+    body.getByRole('dialog', { name: 'Edit entry', hidden: true }),
+  ).toBeVisible();
+
+  // A press on the child's overlay closes only the child.
+  const overlay = account.parentElement?.querySelector(
+    ':scope > [aria-hidden="true"][data-state]',
+  );
+  expect(overlay).toBeInstanceOf(HTMLElement);
+  await userEvent.click(overlay as HTMLElement);
+  await expectOnlyEntryOpen(canvasElement);
+
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
+};
+
+const nestedEscapeInsideSave = createSaveSignal();
+const nestedEscapeSiblingSave = createSaveSignal();
+
+export const NestedEscapeInside: Story = {
+  name: 'Test: nested Escape, child inside parent',
+  render: () => (
+    <NestedDialogsExample
+      layout="inside"
+      onSaveStart={nestedEscapeInsideSave.start}
+    />
+  ),
+  play: (context) => nestedEscapeTest(context, nestedEscapeInsideSave),
+  // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
+  // Ends with both dialogs closed, like "Ex: Nested dialogs".
+  tags: ['!dev', '!autodocs', '!snapshot'],
+};
+
+export const NestedEscapeSibling: Story = {
+  name: 'Test: nested Escape, child beside parent',
+  render: () => (
+    <NestedDialogsExample
+      layout="sibling"
+      onSaveStart={nestedEscapeSiblingSave.start}
+    />
+  ),
+  play: (context) => nestedEscapeTest(context, nestedEscapeSiblingSave),
+  // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
+  // Ends with both dialogs closed, like "Ex: Nested dialogs".
+  tags: ['!dev', '!autodocs', '!snapshot'],
+};
+
+export const NestedPressInside: Story = {
+  name: 'Test: nested outside press, child inside parent',
+  render: () => <NestedDialogsExample layout="inside" />,
+  play: nestedPressTest,
+  // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
+  // Ends with both dialogs closed, like "Ex: Nested dialogs".
+  tags: ['!dev', '!autodocs', '!snapshot'],
+};
+
+export const NestedPressSibling: Story = {
+  name: 'Test: nested outside press, child beside parent',
+  render: () => <NestedDialogsExample layout="sibling" />,
+  play: nestedPressTest,
+  // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
+  // Ends with both dialogs closed, like "Ex: Nested dialogs".
+  tags: ['!dev', '!autodocs', '!snapshot'],
 };
