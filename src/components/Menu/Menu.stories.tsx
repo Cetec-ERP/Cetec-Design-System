@@ -1401,14 +1401,19 @@ export const DisabledTrigger: Story = {
       const trigger = canvas.getByRole('button', { name });
       await expect(trigger).toHaveAttribute('aria-disabled', 'true');
       trigger.focus();
-      await expect(trigger).toHaveFocus();
+      await waitFor(() => expect(trigger).toHaveFocus());
       for (const key of ['{ArrowDown}', '{ArrowUp}', '{Enter}', ' ']) {
         await userEvent.keyboard(key);
-        await expect(body.queryByRole('menu')).toBeNull();
+        await waitFor(() => {
+          expect(body.queryByRole('menu')).toBeNull();
+          expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        });
       }
       await userEvent.click(trigger);
-      await expect(body.queryByRole('menu')).toBeNull();
-      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      await waitFor(() => {
+        expect(body.queryByRole('menu')).toBeNull();
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      });
       // Close the reason tooltip, so the snapshot does not depend on it.
       await userEvent.unhover(trigger);
       trigger.blur();
