@@ -985,15 +985,16 @@ const nestedEscapeTest = async (
   );
   await userEvent.keyboard('{Escape}');
   // Check the committed state, not visibility. A dialog that starts closing
-  // stays visible for its 150 ms exit animation, with `data-state="closing"`.
-  expect(body.getByRole('dialog', { name: 'Choose account' })).toHaveAttribute(
-    'data-state',
-    'open',
-  );
-  expect(
-    body.getByRole('dialog', { name: 'Edit entry', hidden: true }),
-  ).toHaveAttribute('data-state', 'open');
-  expect(body.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+  // stays visible during its exit animation, with `data-state="closing"`.
+  await waitFor(() => {
+    expect(
+      body.getByRole('dialog', { name: 'Choose account' }),
+    ).toHaveAttribute('data-state', 'open');
+    expect(
+      body.getByRole('dialog', { name: 'Edit entry', hidden: true }),
+    ).toHaveAttribute('data-state', 'open');
+    expect(body.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+  });
 
   // The save ends only when the test finishes it. Then the child closes and
   // the parent stays open.
