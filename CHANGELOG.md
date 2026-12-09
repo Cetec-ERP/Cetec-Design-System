@@ -1,3 +1,19 @@
+# 4.18.1 (Wed Dec 09 2026)
+
+#### 📦 Misc Changes
+
+- test(component): cover an explicit autocomplete pick after arrow keys, then Tab [#294](https://github.com/Cetec-ERP/Cetec-Design-System/pull/294) ([@shaunrfox](https://github.com/shaunrfox))
+
+#### 🐛 Bug Fixes
+
+- fix(patch): drop the href of a disabled link card so middle-click cannot open it [#293](https://github.com/Cetec-ERP/Cetec-Design-System/pull/293) ([@shaunrfox](https://github.com/shaunrfox))
+
+#### Authors: 1
+
+- Shaun Fox ([@shaunrfox](https://github.com/shaunrfox))
+
+---
+
 # 4.18.0 (Wed Dec 09 2026)
 
 #### 📦 Misc Changes
