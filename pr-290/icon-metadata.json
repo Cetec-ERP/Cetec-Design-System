@@ -4865,6 +4865,84 @@
     "category": "Actions",
     "deprecated": false
   },
+  "thumbs-down": {
+    "aliases": [
+      "thumbs down",
+      "dislike",
+      "disliked",
+      "disapprove",
+      "disagree",
+      "not helpful",
+      "bad",
+      "no",
+      "downvote",
+      "feedback",
+      "rating",
+      "negative",
+      "on"
+    ],
+    "tags": [],
+    "category": "Toggles / Triggers",
+    "deprecated": false
+  },
+  "thumbs-down-outlined": {
+    "aliases": [
+      "thumbs down",
+      "dislike",
+      "disapprove",
+      "disagree",
+      "not helpful",
+      "bad",
+      "no",
+      "downvote",
+      "feedback",
+      "rating",
+      "negative",
+      "off"
+    ],
+    "tags": [],
+    "category": "Toggles / Triggers",
+    "deprecated": false
+  },
+  "thumbs-up": {
+    "aliases": [
+      "thumbs up",
+      "like",
+      "liked",
+      "approve",
+      "agree",
+      "helpful",
+      "good",
+      "yes",
+      "upvote",
+      "feedback",
+      "rating",
+      "positive",
+      "on"
+    ],
+    "tags": [],
+    "category": "Toggles / Triggers",
+    "deprecated": false
+  },
+  "thumbs-up-outlined": {
+    "aliases": [
+      "thumbs up",
+      "like",
+      "approve",
+      "agree",
+      "helpful",
+      "good",
+      "yes",
+      "upvote",
+      "feedback",
+      "rating",
+      "positive",
+      "off"
+    ],
+    "tags": [],
+    "category": "Toggles / Triggers",
+    "deprecated": false
+  },
   "time-add": {
     "aliases": [
       "addition",
