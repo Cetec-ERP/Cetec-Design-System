@@ -1,3 +1,15 @@
+# 4.17.2 (Wed Dec 09 2026)
+
+#### 🐛 Bug Fixes
+
+- fix(patch): let only the topmost nested dialog close on escape or outside press [#289](https://github.com/Cetec-ERP/Cetec-Design-System/pull/289) ([@shaunrfox](https://github.com/shaunrfox))
+
+#### Authors: 1
+
+- Shaun Fox ([@shaunrfox](https://github.com/shaunrfox))
+
+---
+
 # 4.17.1 (Tue Dec 01 2026)
 
 #### 🐛 Bug Fixes
