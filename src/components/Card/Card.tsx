@@ -18,7 +18,11 @@ export type CardProps = Omit<BoxProps, keyof CardVariantProps> &
     /** Marks the card as currently grabbed by a drag interaction. */
     /** @default false */
     grabbed?: boolean;
-    /** Disables the rendered button or prevents link navigation. */
+    /**
+     * Disables the rendered button. A link card drops its `href`, so it cannot
+     * be opened by click, middle-click, or the context menu, and stays
+     * focusable with `aria-disabled`.
+     */
     /** @default false */
     disabled?: boolean;
     /** Forces button semantics and interactive styling without an `href`. */
@@ -61,7 +65,9 @@ export const Card = (props: CardProps) => {
       {...(href
         ? ({
             as: 'a',
-            href,
+            // A live href still opens on middle-click or from the context
+            // menu, so a disabled link drops it and keeps its role and focus.
+            ...(disabled ? { role: 'link', tabIndex: 0 } : { href }),
             onClick: disabled
               ? (e: MouseEvent<HTMLAnchorElement>) => e.preventDefault()
               : onClick,
