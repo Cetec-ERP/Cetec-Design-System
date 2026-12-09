@@ -499,17 +499,19 @@ export const CommitCustomValueOnBlur: Story = {
     await expect(
       body.getByRole('option', { name: /search for “react”/i }),
     ).toBeInTheDocument();
+    // Arrowing to the React option highlights it, so Tab applies the
+    // option, not the typed text.
     await userEvent.keyboard('{ArrowDown}');
     await userEvent.tab();
-    const removeCustomReact = canvas.getByRole('button', {
+    const removeReact = canvas.getByRole('button', {
       name: 'Remove React',
     });
-    await expect(removeCustomReact.parentElement).toHaveAttribute(
+    await expect(removeReact.parentElement).not.toHaveAttribute(
       'data-new',
       'true',
     );
 
-    await userEvent.click(removeCustomReact);
+    await userEvent.click(removeReact);
     await userEvent.click(input);
     await userEvent.type(input, 'abc');
     await userEvent.keyboard('{Escape}');
@@ -517,6 +519,203 @@ export const CommitCustomValueOnBlur: Story = {
     await userEvent.tab();
     await expect(
       canvas.queryByRole('button', { name: 'Remove abc' }),
+    ).not.toBeInTheDocument();
+  },
+  parameters: { controls: { disable: true } },
+};
+
+export const BlurAppliesHighlightedOption: Story = {
+  name: 'Blur Applies The Highlighted Option',
+  render: function BlurAppliesHighlightedOptionRender() {
+    const [vendor, setVendor] = useState<string | null>(null);
+    const [isCustomVendor, setIsCustomVendor] = useState(false);
+    const [technology, setTechnology] = useState<string | null>(null);
+
+    return (
+      <Box w="sm" display="flex" flexDirection="column" gap="12">
+        <Autocomplete
+          allowCustomValue
+          value={vendor}
+          isCustomValue={isCustomVendor}
+          onValueChange={handleCustomValueChange(setVendor, setIsCustomVendor)}
+          getCreateOptionLabel={(query) => `Search for “${query}”`}
+          aria-label="Search"
+        >
+          {renderOptions()}
+        </Autocomplete>
+        <Autocomplete
+          value={technology}
+          onValueChange={setTechnology}
+          aria-label="Technology"
+        >
+          {renderOptions()}
+        </Autocomplete>
+        <Button type="button">Next field</Button>
+      </Box>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const search = canvas.getByRole('combobox', { name: 'Search' });
+    const technology = canvas.getByRole('combobox', { name: 'Technology' });
+
+    // The highlighted row is the custom "Search for" row, so Tab applies the
+    // typed text.
+    await userEvent.click(search);
+    await userEvent.type(search, 'type');
+    await userEvent.tab();
+    const customChip = await canvas.findByRole('button', {
+      name: 'Remove type',
+    });
+    await expect(customChip.parentElement).toHaveAttribute('data-new', 'true');
+    await userEvent.click(customChip);
+
+    // Arrow down to an option, and Tab applies that option.
+    await userEvent.click(search);
+    await userEvent.type(search, 'type');
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.tab();
+    const exactChip = await canvas.findByRole('button', {
+      name: 'Remove TypeScript',
+    });
+    await expect(exactChip.parentElement).not.toHaveAttribute(
+      'data-new',
+      'true',
+    );
+    await expect(search).toHaveValue('');
+
+    // Without custom values, the first match is highlighted, so Tab applies
+    // it.
+    await userEvent.click(technology);
+    await userEvent.type(technology, 'type');
+    await userEvent.tab();
+    // The Search chip already matches, so wait until the deferred blur adds
+    // the second chip before reading the list.
+    await waitFor(() =>
+      expect(
+        canvas.getAllByRole('button', { name: 'Remove TypeScript' }),
+      ).toHaveLength(2),
+    );
+    const technologyChips = canvas.getAllByRole('button', {
+      name: 'Remove TypeScript',
+    });
+    await userEvent.click(technologyChips[1] as HTMLElement);
+
+    // Tabbing through an empty field applies nothing, though focus
+    // highlights the first option.
+    await userEvent.click(technology);
+    await userEvent.tab();
+    await expect(
+      canvas.getByRole('button', { name: 'Next field' }),
+    ).toHaveFocus();
+    await expect(
+      canvas.getAllByRole('button', { name: /^Remove / }),
+    ).toHaveLength(1);
+
+    // With no match there is nothing to apply, so the typed text is cleared.
+    await userEvent.click(technology);
+    await userEvent.type(technology, 'zzz');
+    await userEvent.tab();
+    await waitFor(() => expect(technology).toHaveValue(''));
+    await expect(
+      canvas.getAllByRole('button', { name: /^Remove / }),
+    ).toHaveLength(1);
+  },
+  parameters: { controls: { disable: true } },
+};
+
+export const BlurAppliesHighlightedOptionEdges: Story = {
+  name: 'Test: blur applies the highlighted option, multiple and loading',
+  // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
+  tags: ['!dev', '!autodocs'],
+  render: () => (
+    <Box w="sm" display="flex" flexDirection="column" gap="12">
+      <Autocomplete multiple aria-label="Tools">
+        {renderOptions()}
+      </Autocomplete>
+      <Autocomplete loading aria-label="Loading tools">
+        {renderOptions()}
+      </Autocomplete>
+      <Button type="button">Next field</Button>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const tools = canvas.getByRole('combobox', { name: 'Tools' });
+    const loadingTools = canvas.getByRole('combobox', {
+      name: 'Loading tools',
+    });
+
+    // In a multiple field, Tab adds the highlighted option as a chip.
+    await userEvent.click(tools);
+    await userEvent.type(tools, 'vit');
+    await userEvent.tab();
+    await expect(
+      await canvas.findByRole('button', { name: 'Remove Vite' }),
+    ).toBeInTheDocument();
+    await expect(tools).toHaveValue('');
+
+    // While results load, the highlighted row may belong to an older query,
+    // so Tab applies nothing and clears the typed text.
+    await userEvent.click(loadingTools);
+    await userEvent.type(loadingTools, 'type');
+    await userEvent.tab();
+    await waitFor(() => expect(loadingTools).toHaveValue(''));
+    await expect(
+      canvas.getAllByRole('button', { name: /^Remove / }),
+    ).toHaveLength(1);
+    // End with focus outside the fields, so no listbox is open.
+    await expect(
+      canvas.getByRole('button', { name: 'Next field' }),
+    ).toHaveFocus();
+  },
+  parameters: { controls: { disable: true } },
+};
+
+export const ExplicitSelectionEndsArrowIntent: Story = {
+  name: 'Test: an explicit pick ends arrow-key intent, multiple',
+  // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
+  tags: ['!dev', '!autodocs'],
+  render: () => (
+    <Box w="sm" display="flex" flexDirection="column" gap="12">
+      <Autocomplete multiple aria-label="Tools">
+        {renderOptions()}
+      </Autocomplete>
+      <Button type="button">Next field</Button>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const tools = canvas.getByRole('combobox', { name: 'Tools' });
+
+    // Arrow down, then click an option. The click is the explicit pick.
+    await userEvent.click(tools);
+    await userEvent.type(tools, 'vit');
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.click(
+      await body.findByRole('option', { name: /vite build tooling/i }),
+    );
+    await canvas.findByRole('button', { name: 'Remove Vite' });
+    await waitFor(() => expect(tools).toHaveFocus());
+    await expect(tools).toHaveValue('');
+    // The popup stays open with the first option highlighted.
+    await expect(tools).toHaveAttribute('aria-expanded', 'true');
+
+    // Tab leaves the field. The arrow key was used up by the pick, so the
+    // highlighted first option is not added as a second chip.
+    await userEvent.tab();
+    await waitFor(() =>
+      expect(tools).toHaveAttribute('aria-expanded', 'false'),
+    );
+    await expect(
+      canvas.getByRole('button', { name: 'Next field' }),
+    ).toHaveFocus();
+    await expect(
+      canvas.getAllByRole('button', { name: /^Remove / }),
+    ).toHaveLength(1);
+    await expect(
+      canvas.queryByRole('button', { name: 'Remove React' }),
     ).not.toBeInTheDocument();
   },
   parameters: { controls: { disable: true } },
@@ -695,7 +894,7 @@ export const TechnologyAssignmentExample: Story = {
         <FormField
           label="Technology"
           labelFor="project-stack"
-          helpText="Type to search. Enter or blur keeps a contains search; arrow to a catalog row and Enter for an exact pick. Custom values are single-select only."
+          helpText="Type to search. Enter or blur keeps a contains search; arrow to a catalog row, then Enter or blur, for an exact pick. Custom values are single-select only."
         >
           <Autocomplete
             id="project-stack"
@@ -764,17 +963,32 @@ export const KeyboardTokenEditing: Story = {
     await userEvent.keyboard('{Backspace}');
     await waitFor(() => expect(removeTypeScript).toHaveFocus());
     await expect(removeTypeScript).toBeInTheDocument();
-    await userEvent.keyboard('{Backspace}');
-    await expect(
-      canvas.queryByRole('button', { name: 'Remove TypeScript' }),
-    ).not.toBeInTheDocument();
-    // Focus moves to the previous token; the listbox stays open. Wait for
-    // both so the story always ends in the same state.
-    await waitFor(() =>
-      expect(
-        canvas.getByRole('button', { name: 'Remove React' }),
-      ).toHaveFocus(),
-    );
+    // Catch focus falling to the document when the focused token is removed,
+    // even if a later animation frame restores it before the final assertion.
+    let focusStayedWithin = true;
+    const observer = new MutationObserver(() => {
+      if (!canvasElement.contains(canvasElement.ownerDocument.activeElement)) {
+        focusStayedWithin = false;
+      }
+    });
+    observer.observe(canvasElement, { childList: true, subtree: true });
+    try {
+      await userEvent.keyboard('{Backspace}');
+      await waitFor(() =>
+        expect(
+          canvas.queryByRole('button', { name: 'Remove TypeScript' }),
+        ).not.toBeInTheDocument(),
+      );
+      await waitFor(() =>
+        expect(
+          canvas.getByRole('button', { name: 'Remove React' }),
+        ).toHaveFocus(),
+      );
+    } finally {
+      observer.disconnect();
+    }
+    await expect(focusStayedWithin).toBe(true);
+    // Focus stays on the previous token and the listbox stays open.
     await within(document.body).findByRole('listbox');
   },
   parameters: { controls: { disable: true } },

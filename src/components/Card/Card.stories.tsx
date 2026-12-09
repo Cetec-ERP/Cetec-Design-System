@@ -1,4 +1,4 @@
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { HStack, VStack, Grid, Flex, Wrap } from '@styled-system/jsx';
 
@@ -76,6 +76,9 @@ const meta: Meta<typeof Card> = {
 export default meta;
 type Story = StoryObj<typeof Card>;
 
+// Click spy for buttons inside a card. It records clicks without a dialog.
+const buttonClick = fn();
+
 // Helper component for card content
 const CardContent = ({
   title,
@@ -130,27 +133,27 @@ export const Default: Story = {
 
 export const Interactive: Story = {
   name: 'Interactive',
-  render: () => (
+  render: (args) => (
     <Wrap justifyContent="center" gap="24" p="40">
-      <Card onClick={() => alert('Default clicked')}>
+      <Card onClick={args.onClick}>
         <Flex flexDir="column" p={'16'}>
           <Heading level="h3">Default Card</Heading>
           <Text>Static card with shadow</Text>
         </Flex>
       </Card>
-      <Card variant="flat" onClick={() => alert('Flat clicked')}>
+      <Card variant="flat" onClick={args.onClick}>
         <Flex flexDir="column" p={'16'}>
           <Heading level="h3">Flat Card</Heading>
           <Text>Static card with flat style</Text>
         </Flex>
       </Card>
-      <Card variant="sunken" onClick={() => alert('Sunken clicked')}>
+      <Card variant="sunken" onClick={args.onClick}>
         <Flex flexDir="column" p={'16'}>
           <Heading level="h3">Sunken Card</Heading>
           <Text>Static with sunken background</Text>
         </Flex>
       </Card>
-      <Card variant="ghost" onClick={() => alert('Ghost clicked')}>
+      <Card variant="ghost" onClick={args.onClick}>
         <Flex flexDir="column" p={'16'}>
           <Heading level="h3">Ghost Card</Heading>
           <Text>Static with transparent background</Text>
@@ -159,6 +162,9 @@ export const Interactive: Story = {
     </Wrap>
   ),
 };
+
+// Prevents navigation, so the test page stays where it is.
+const linkClick = fn((event: MouseEvent) => event.preventDefault());
 
 export const ClickHandler: Story = {
   name: 'Click Handler',
@@ -172,10 +178,18 @@ export const ClickHandler: Story = {
       <Card onClick={args.onClick} disabled>
         <Text p="16">Disabled card</Text>
       </Card>
+      <Card href="#" onClick={linkClick}>
+        <Text p="16">Enabled link card</Text>
+      </Card>
+      <Card href="#" onClick={linkClick} disabled>
+        <Text p="16">Disabled link card</Text>
+      </Card>
     </HStack>
   ),
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
+    const location = canvasElement.ownerDocument.location;
+    linkClick.mockClear();
 
     await userEvent.click(canvas.getByRole('button', { name: 'Enabled card' }));
     await expect(args.onClick).toHaveBeenCalledTimes(1);
@@ -183,6 +197,79 @@ export const ClickHandler: Story = {
     await expect(
       canvas.getByRole('button', { name: 'Disabled card' }),
     ).toBeDisabled();
+
+    // A link card calls onClick.
+    const link = canvas.getByRole('link', { name: 'Enabled link card' });
+    await expect(link).toHaveAttribute('href', '#');
+    await userEvent.click(link);
+    await expect(linkClick).toHaveBeenCalledTimes(1);
+
+    // A disabled link card neither calls onClick nor navigates. It has no
+    // href, so a middle-click or the context menu cannot open it either. It
+    // stays a focusable link, so a keyboard user can still reach it.
+    const disabledLink = canvas.getByRole('link', {
+      name: 'Disabled link card',
+    });
+    await expect(disabledLink).not.toHaveAttribute('href');
+    await expect(disabledLink).toHaveAttribute('aria-disabled', 'true');
+    await expect(disabledLink).toHaveAttribute('tabindex', '0');
+    // The disabled style turns off pointer events. Click anyway, as a
+    // script or assistive technology can, to check the click guard.
+    const urlBefore = location.href;
+    await userEvent.click(disabledLink, { pointerEventsCheck: 0 });
+    await expect(linkClick).toHaveBeenCalledTimes(1);
+    await expect(location.href).toBe(urlBefore);
+  },
+};
+
+export const DisabledLinkKeyboard: Story = {
+  name: 'Test: keyboard on a disabled link card',
+  // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
+  tags: ['!dev', '!autodocs'],
+  args: { onClick: fn() },
+  render: (args) => (
+    <HStack gap="16" p="16">
+      <Button>Start here</Button>
+      <Card href="#disabled-link-target" onClick={args.onClick} disabled>
+        <Text p="16">Disabled link card</Text>
+      </Card>
+    </HStack>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const doc = canvasElement.ownerDocument;
+    const disabledLink = canvas.getByRole('link', {
+      name: 'Disabled link card',
+    });
+
+    // Record any click that would follow a link, then stop it, so a broken
+    // card fails this check instead of leaving the test page.
+    const followedLinks: string[] = [];
+    const recordFollowedLink = (event: MouseEvent) => {
+      const anchor = (event.target as Element).closest('a[href]');
+      if (anchor && !event.defaultPrevented) {
+        followedLinks.push(anchor.getAttribute('href') ?? '');
+      }
+      event.preventDefault();
+    };
+    doc.addEventListener('click', recordFollowedLink);
+
+    try {
+      // Tab reaches the disabled link card, so a keyboard user can find it
+      // and hear that it is disabled.
+      await userEvent.click(canvas.getByRole('button', { name: 'Start here' }));
+      await userEvent.tab();
+      await waitFor(() => expect(disabledLink).toHaveFocus());
+
+      // Enter neither calls onClick nor follows the link, and focus stays on
+      // the card.
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(disabledLink).toHaveFocus());
+      await expect(args.onClick).not.toHaveBeenCalled();
+      await expect(followedLinks).toEqual([]);
+    } finally {
+      doc.removeEventListener('click', recordFollowedLink);
+    }
   },
 };
 
@@ -334,7 +421,7 @@ export const ProductCard: Story = {
         <Flex flexDir="column" p="16" gap="8" alignItems="flex-start" w="full">
           <Heading level="h4">Product Name</Heading>
           <Text>$99.99</Text>
-          <Button variant="primary" onClick={() => alert('View product')}>
+          <Button variant="primary" onClick={buttonClick}>
             Add to Cart
           </Button>
         </Flex>
@@ -435,7 +522,7 @@ export const CardGrid: Story = {
  */
 export const InteractiveComparison: Story = {
   name: 'Interactive vs Non-interactive',
-  render: () => (
+  render: (args) => (
     <VStack gap="24" alignItems="flex-start">
       <div>
         <Box mb="8" fontSize="14" fontWeight="bold">
@@ -445,11 +532,7 @@ export const InteractiveComparison: Story = {
           <VStack p="16" gap="0" alignItems="flex-start">
             <Heading level="h4">Static Card</Heading>
             <Text>This is a content container. No hover effects.</Text>
-            <Button
-              variant="primary"
-              mt="16"
-              onClick={() => alert('Button clicked!')}
-            >
+            <Button variant="primary" mt="16" onClick={buttonClick}>
               Action Inside
             </Button>
           </VStack>
@@ -459,7 +542,7 @@ export const InteractiveComparison: Story = {
         <Box mb="8" fontSize="14" fontWeight="bold">
           Interactive (Clickable Card)
         </Box>
-        <Card onClick={() => alert('Card clicked!')}>
+        <Card onClick={args.onClick}>
           <VStack p="16" gap="8" alignItems="flex-start">
             <Heading level="h4">Clickable Card</Heading>
             <Text>The entire card is clickable. Hover to see effects.</Text>
