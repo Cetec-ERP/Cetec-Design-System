@@ -1,3 +1,20 @@
+# 4.18.0 (Wed Dec 09 2026)
+
+#### 📦 Misc Changes
+
+- feat(minor): add thumbs-up and thumbs-down icons [#296](https://github.com/Cetec-ERP/Cetec-Design-System/pull/296) ([@shaunrfox](https://github.com/shaunrfox))
+
+#### 🚀 Features
+
+- feat(minor): apply the highlighted option when focus leaves an autocomplete [#290](https://github.com/Cetec-ERP/Cetec-Design-System/pull/290) ([@shaunrfox](https://github.com/shaunrfox) [@Etwigg](https://github.com/Etwigg))
+
+#### Authors: 2
+
+- Ethan W. ([@Etwigg](https://github.com/Etwigg))
+- Shaun Fox ([@shaunrfox](https://github.com/shaunrfox))
+
+---
+
 # 4.17.2 (Wed Dec 09 2026)
 
 #### 🐛 Bug Fixes
