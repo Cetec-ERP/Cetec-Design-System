@@ -1,3 +1,23 @@
+# 4.18.2 (Wed Dec 09 2026)
+
+#### 📦 Misc Changes
+
+- test(component): tab to a disabled link card and press Enter [#295](https://github.com/Cetec-ERP/Cetec-Design-System/pull/295) ([@shaunrfox](https://github.com/shaunrfox))
+
+#### 🐛 Bug Fixes
+
+- fix(patch): keep a menu closed when its trigger is aria-disabled [#291](https://github.com/Cetec-ERP/Cetec-Design-System/pull/291) ([@shaunrfox](https://github.com/shaunrfox))
+
+#### 🧪 Tests
+
+- test(component): cover the uncontrolled split button menu reset [#292](https://github.com/Cetec-ERP/Cetec-Design-System/pull/292) ([@shaunrfox](https://github.com/shaunrfox))
+
+#### Authors: 1
+
+- Shaun Fox ([@shaunrfox](https://github.com/shaunrfox))
+
+---
+
 # 4.18.1 (Wed Dec 09 2026)
 
 #### 📦 Misc Changes
