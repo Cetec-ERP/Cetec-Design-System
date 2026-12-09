@@ -1,3 +1,48 @@
+# 4.18.1 (Wed Dec 09 2026)
+
+#### 📦 Misc Changes
+
+- test(component): cover an explicit autocomplete pick after arrow keys, then Tab [#294](https://github.com/Cetec-ERP/Cetec-Design-System/pull/294) ([@shaunrfox](https://github.com/shaunrfox))
+
+#### 🐛 Bug Fixes
+
+- fix(patch): drop the href of a disabled link card so middle-click cannot open it [#293](https://github.com/Cetec-ERP/Cetec-Design-System/pull/293) ([@shaunrfox](https://github.com/shaunrfox))
+
+#### Authors: 1
+
+- Shaun Fox ([@shaunrfox](https://github.com/shaunrfox))
+
+---
+
+# 4.18.0 (Wed Dec 09 2026)
+
+#### 📦 Misc Changes
+
+- feat(minor): add thumbs-up and thumbs-down icons [#296](https://github.com/Cetec-ERP/Cetec-Design-System/pull/296) ([@shaunrfox](https://github.com/shaunrfox))
+
+#### 🚀 Features
+
+- feat(minor): apply the highlighted option when focus leaves an autocomplete [#290](https://github.com/Cetec-ERP/Cetec-Design-System/pull/290) ([@shaunrfox](https://github.com/shaunrfox) [@Etwigg](https://github.com/Etwigg))
+
+#### Authors: 2
+
+- Ethan W. ([@Etwigg](https://github.com/Etwigg))
+- Shaun Fox ([@shaunrfox](https://github.com/shaunrfox))
+
+---
+
+# 4.17.2 (Wed Dec 09 2026)
+
+#### 🐛 Bug Fixes
+
+- fix(patch): let only the topmost nested dialog close on escape or outside press [#289](https://github.com/Cetec-ERP/Cetec-Design-System/pull/289) ([@shaunrfox](https://github.com/shaunrfox))
+
+#### Authors: 1
+
+- Shaun Fox ([@shaunrfox](https://github.com/shaunrfox))
+
+---
+
 # 4.17.1 (Tue Dec 01 2026)
 
 #### 🐛 Bug Fixes
