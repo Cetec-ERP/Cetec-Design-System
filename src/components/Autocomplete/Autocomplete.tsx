@@ -71,10 +71,10 @@ type AutocompleteBaseProps = Omit<
     ) => void;
     /**
      * Offers the current input as a selectable create option whenever there is
-     * typed text. The create option stays first and is the default action;
-     * choosing a catalog option requires an explicit click or Enter on that
-     * row. Blur and outside dismiss commit create; Escape cancels and clears
-     * the draft.
+     * typed text. The create option stays first and is highlighted by
+     * default. Leaving the field applies the highlighted row, so it commits
+     * the typed text unless the user moved the highlight to a catalog option.
+     * Escape cancels and clears the draft.
      *
      * Intended for single-select. Consumers should use `multiple={false}` when
      * enabling custom values (switch modes in the app if needed).
@@ -229,7 +229,14 @@ export type AutocompleteProps<Multiple extends boolean = boolean> =
  *
  * Use controlled `value` and `onValueChange`, or initialize uncontrolled state
  * with `defaultValue`. The input uses combobox semantics; arrow keys navigate,
- * Enter selects, and Escape closes the listbox. Supply `aria-label` or
+ * Enter selects, and Escape closes the listbox.
+ *
+ * Leaving the field by Tab or a click outside applies the highlighted row,
+ * once the user has typed text or moved the highlight with the arrow keys.
+ * Focus alone applies nothing. With no row to apply, or while `loading`, the
+ * typed text is cleared, so the field shows text only when it has a value.
+ *
+ * Supply `aria-label` or
  * `aria-labelledby` when no external label is associated with the input.
  * Selected values render as dismissible chips in both single- and
  * multiple-selection modes.
