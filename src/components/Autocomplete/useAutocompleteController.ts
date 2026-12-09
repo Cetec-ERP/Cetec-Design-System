@@ -148,6 +148,9 @@ export const useAutocompleteController = (props: AutocompleteProps) => {
   // Escape cancels a pending custom value; blur/outside-press must not commit
   // until the user types again.
   const suppressCreateCommitRef = useRef(false);
+  // Set when the user moves the highlight with the arrow keys. Focus alone
+  // highlights the first option, and leaving the field then applies nothing.
+  const keyboardNavigatedRef = useRef(false);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [focusedWithin, setFocusedWithin] = useState(false);
   const [announcement, setAnnouncement] = useState('');
@@ -312,26 +315,55 @@ export const useAutocompleteController = (props: AutocompleteProps) => {
       }
 
       setActiveIndex(null);
+      // A completed selection uses up the arrow-key intent. In multiple mode
+      // the popup stays open with the first option highlighted, and leaving
+      // the field must not apply that option as well.
+      keyboardNavigatedRef.current = false;
       if (restoreFocus) {
         requestAnimationFrame(focusInput);
       }
     },
     [focusInput, labels, state],
   );
-  const tryCommitCreateOption = useCallback(() => {
+  // Leaving the field applies the highlighted row: the custom-value row or an
+  // option. It applies only after the user typed text or moved the highlight,
+  // and never while results load, because the row may belong to an older
+  // query.
+  const tryApplyHighlighted = useCallback(() => {
+    const hasIntent =
+      currentInputValue.trim() !== '' || keyboardNavigatedRef.current;
+    keyboardNavigatedRef.current = false;
+
     if (
-      !createOption ||
+      !hasIntent ||
+      !isOpen ||
+      loading ||
       disabled ||
       readOnly ||
-      suppressCreateCommitRef.current
+      suppressCreateCommitRef.current ||
+      resolvedActiveIndex === null
     ) {
       return false;
     }
 
+    const highlighted = navigationItems[resolvedActiveIndex];
+    if (!highlighted || highlighted.disabled) {
+      return false;
+    }
+
     // Blur / outside-press must not steal focus back to the input.
-    handleOptionSelect(createOption, { restoreFocus: false });
+    handleOptionSelect(highlighted, { restoreFocus: false });
     return true;
-  }, [createOption, disabled, handleOptionSelect, readOnly]);
+  }, [
+    currentInputValue,
+    disabled,
+    handleOptionSelect,
+    isOpen,
+    loading,
+    navigationItems,
+    readOnly,
+    resolvedActiveIndex,
+  ]);
 
   const handleFloatingOpenChange = useCallback(
     (nextOpen: boolean, _event?: Event, reason?: string) => {
@@ -354,9 +386,9 @@ export const useAutocompleteController = (props: AutocompleteProps) => {
         return;
       }
 
-      // Outside dismiss (click away) commits a pending custom value; Escape does not.
+      // Outside dismiss (click away) applies the highlighted row; Escape does not.
       if (dismissReason === 'outside-press') {
-        const committed = tryCommitCreateOption();
+        const committed = tryApplyHighlighted();
         if (committed) {
           // Single-select create already closed via `selection`; multiple stays
           // open after create, so force-close on outside dismiss.
@@ -369,7 +401,7 @@ export const useAutocompleteController = (props: AutocompleteProps) => {
 
       state.closePopup(dismissReason);
     },
-    [allowCustomValue, multiple, state, tryCommitCreateOption],
+    [allowCustomValue, multiple, state, tryApplyHighlighted],
   );
   const floating = useOverlayFloating({
     open: isOpen,
@@ -463,14 +495,14 @@ export const useAutocompleteController = (props: AutocompleteProps) => {
 
       if (event.key === 'Backspace' || event.key === 'Delete') {
         event.preventDefault();
+        // Move focus before removing the focused token. Otherwise focus falls
+        // to the document until the next frame and the popup can dismiss.
+        if (index > 0) {
+          focusToken(index - 1);
+        } else {
+          focusInput();
+        }
         removeSelectedValue(selectedValue, label);
-        requestAnimationFrame(() => {
-          if (index > 0) {
-            focusToken(index - 1);
-          } else {
-            focusInput();
-          }
-        });
       }
     },
     [focusInput, focusToken, removeSelectedValue, visibleSelectedValues.length],
@@ -495,6 +527,7 @@ export const useAutocompleteController = (props: AutocompleteProps) => {
       }
 
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        keyboardNavigatedRef.current = true;
         if (!isOpen) {
           event.preventDefault();
           state.openPopup('keyboard');
@@ -567,15 +600,20 @@ export const useAutocompleteController = (props: AutocompleteProps) => {
         if (!isInsideRoot && !isInsideFloating) {
           setFocusedWithin(false);
           setActiveIndex(null);
-          const committed = tryCommitCreateOption();
+          const committed = tryApplyHighlighted();
           if (committed && !multiple) {
             return;
           }
           state.closePopup('outside-press');
+          // Nothing was applied, so clear the typed text. The field then
+          // shows text only when it has a value.
+          if (!committed && currentInputValue !== '') {
+            state.clearInputValue();
+          }
         }
       });
     },
-    [multiple, state, tryCommitCreateOption],
+    [currentInputValue, multiple, state, tryApplyHighlighted],
   );
   const handleFocusCapture = useCallback(() => {
     setFocusedWithin(true);

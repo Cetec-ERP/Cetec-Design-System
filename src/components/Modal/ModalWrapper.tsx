@@ -2,7 +2,9 @@ import {
   type ReactNode,
   type RefObject,
   useCallback,
+  useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -32,9 +34,18 @@ import { Box, type BoxProps } from '../Box';
 import { DsChainPortalRoot } from '../DsChainScope/DsChainPortalRoot';
 
 import {
+  ModalStackContext,
+  pushModal,
+  topModal,
+  type ModalStackEntry,
+} from './modalStack';
+import {
   ModalWrapperContext,
   type ModalWrapperContextValue,
 } from './ModalWrapperContext';
+
+/** Events already turned into one dismiss request. */
+const handledDismissEvents = new WeakSet<Event>();
 
 /** Props for {@link ModalWrapper}, a controlled, portalled dialog shell. */
 export type ModalWrapperProps = Omit<BoxProps, keyof ModalVariantProps> &
@@ -112,6 +123,11 @@ const modalStateReducer = (
  * an accessible name through `aria-label` or `aria-labelledby`; a visible
  * `ModalHeader` title alone is not linked automatically.
  *
+ * When dialogs are nested, only the topmost open dialog receives Escape and
+ * overlay presses, wherever focus is. A dialog that refuses to close does not
+ * pass the request to the dialog below it. This holds whether the child dialog
+ * renders inside the parent or beside it.
+ *
  * Compose with `ModalHeader`, `ModalBody`, and `ModalFooter`, or use the
  * pre-built {@link Modal} and {@link ConfirmationModal} components.
  *
@@ -143,10 +159,54 @@ export const ModalWrapper = (props: ModalWrapperProps) => {
   });
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Nested dialogs: only the topmost open dialog acts on Escape and outside
+  // presses. Each Floating UI `useDismiss` listens on the document, so without
+  // this one key press or click can close a parent and its child together.
+  const onOpenChangeRef = useRef(onOpenChange);
+  useLayoutEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  });
+  const parentStackEntry = useContext(ModalStackContext);
+  const [stackEntry] = useState<ModalStackEntry>(() => ({
+    parent: parentStackEntry,
+    requestClose: (event) => {
+      if (event) {
+        if (handledDismissEvents.has(event)) return;
+        handledDismissEvents.add(event);
+      }
+      onOpenChangeRef.current(false);
+    },
+  }));
+  // A layout effect, so a dialog opened by a click is on the stack before a
+  // key press that follows in the same task.
+  useLayoutEffect(() => {
+    if (!open) return;
+    return pushModal(stackEntry);
+  }, [open, stackEntry]);
+
+  const handleDismissRequest = useCallback(
+    (nextOpen: boolean, event?: Event, reason?: string) => {
+      if (nextOpen) {
+        onOpenChange(true);
+        return;
+      }
+      const top = topModal();
+      if (top && top !== stackEntry) {
+        // An Escape that reaches a lower dialog, for example because focus is
+        // still on the trigger inside it, belongs to the dialog on top. An
+        // outside press of a lower dialog is a press on the dialog on top.
+        if (reason === 'escape-key') top.requestClose(event);
+        return;
+      }
+      stackEntry.requestClose(event);
+    },
+    [onOpenChange, stackEntry],
+  );
+
   // Floating UI setup
   const { refs, context } = useOverlayFloating({
     open,
-    onOpenChange,
+    onOpenChange: handleDismissRequest,
     strategy: 'fixed',
     middleware: [],
   });
@@ -247,7 +307,9 @@ export const ModalWrapper = (props: ModalWrapperProps) => {
                   {...(getFloatingProps() as Record<string, unknown>)}
                   {...otherProps}
                 >
-                  {children}
+                  <ModalStackContext.Provider value={stackEntry}>
+                    {children}
+                  </ModalStackContext.Provider>
                 </Box>
               </FloatingFocusManager>
             </Box>
