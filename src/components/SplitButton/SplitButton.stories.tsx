@@ -603,6 +603,89 @@ export const ControlledMenuDisabledBehavior: Story = {
   },
 };
 
+export const UncontrolledMenuDisabledBehavior: Story = {
+  name: 'Test: a disabled reason closes an uncontrolled menu',
+  // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
+  // Behavior test only. It ends closed and looks like "Test: a disabled
+  // reason closes a controlled menu".
+  tags: ['!dev', '!autodocs', '!snapshot'],
+  render: function Render(args) {
+    const [locked, setLocked] = useState(false);
+    const [startLocked, setStartLocked] = useState(true);
+
+    return (
+      <VStack gap="16" alignItems="start">
+        <SplitButton
+          {...args}
+          menuLabel="Open menu"
+          menuDisabledReason={
+            locked ? 'Another user is moving this job.' : undefined
+          }
+        >
+          Move to next: Packing
+          <SplitButtonMenu>
+            <MenuItem label="Choose location…" />
+          </SplitButtonMenu>
+        </SplitButton>
+        <Button onClick={() => setLocked((value) => !value)}>
+          Toggle lock
+        </Button>
+        <SplitButton
+          {...args}
+          menuLabel="Starts disabled"
+          menuDisabledReason={
+            startLocked ? 'Another user is moving this job.' : undefined
+          }
+        >
+          Move to next: Shipping
+          <SplitButtonMenu defaultOpen>
+            <MenuItem label="Partial move…" />
+          </SplitButtonMenu>
+        </SplitButton>
+        <Button onClick={() => setStartLocked((value) => !value)}>
+          Toggle start lock
+        </Button>
+      </VStack>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const toggle = canvas.getByRole('button', { name: 'Open menu' });
+    const lock = canvas.getByRole('button', { name: 'Toggle lock' });
+
+    // `defaultOpen` with a toggle that starts disabled: the menu does not
+    // open, and it stays closed after the reason clears.
+    const startToggle = canvas.getByRole('button', { name: 'Starts disabled' });
+    await expect(startToggle).toHaveAttribute('aria-disabled', 'true');
+    await expect(startToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(body.queryByRole('menu')).toBeNull();
+    canvas.getByRole('button', { name: 'Toggle start lock' }).click();
+    await waitFor(() =>
+      expect(startToggle).not.toHaveAttribute('aria-disabled', 'true'),
+    );
+    await expect(body.queryByRole('menu')).toBeNull();
+    await expect(startToggle).toHaveAttribute('aria-expanded', 'false');
+
+    // An open uncontrolled menu closes when a reason arrives. A DOM click
+    // does not send the pointerdown that would close the menu as an outside
+    // press, so only the reason closes it.
+    await userEvent.click(toggle);
+    await body.findByRole('menu');
+    lock.click();
+    await waitFor(() => expect(body.queryByRole('menu')).toBeNull());
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    // It stays closed after the reason clears.
+    lock.click();
+    await waitFor(() =>
+      expect(toggle).not.toHaveAttribute('aria-disabled', 'true'),
+    );
+    await expect(body.queryByRole('menu')).toBeNull();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  },
+};
+
 export const LoadingBehavior: Story = {
   name: 'Test: loading is on the action only',
   // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
