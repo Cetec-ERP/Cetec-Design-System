@@ -53,6 +53,20 @@ export interface LocaleLabels {
   /** Text of the open-full-page button in `PeekBar`. */
   openFullPage: string;
 
+  // ─── Gantt ────────────────────────────────────────────────────────────────
+  /** Default text of an `offShift` `GanttRange`. */
+  ganttOffShift: string;
+  /** Default text of a `down` `GanttRange`. */
+  ganttDown: string;
+  /** Default text of an `unavailable` `GanttRange`. */
+  ganttUnavailable: string;
+  /** Header label of the `now` marker in `Gantt`. */
+  ganttNow: string;
+  /** Status text in `Gantt` when Escape cancels a drag. */
+  ganttMoveCancelled: string;
+  /** Status text in `Gantt` when a bar is moved, given the bar's name and its new start. */
+  ganttMoved: (move: { bar: string; start: string }) => string;
+
   // ─── Split button ─────────────────────────────────────────────────────────
   /** Default accessible name and tooltip of the menu toggle in `SplitButton`. */
   moreActions: string;
@@ -213,6 +227,13 @@ export const defaultLocaleLabels: LocaleLabels = {
   previousItem: (noun) => `Previous ${noun.toLowerCase()}`,
   nextItem: (noun) => `Next ${noun.toLowerCase()}`,
   openFullPage: 'Open',
+
+  ganttOffShift: 'Off shift',
+  ganttDown: 'Down',
+  ganttUnavailable: 'Unavailable',
+  ganttNow: 'Now',
+  ganttMoveCancelled: 'Move cancelled',
+  ganttMoved: ({ bar, start }) => `${bar} moved to ${start}`,
 
   moreActions: 'More actions',
 
