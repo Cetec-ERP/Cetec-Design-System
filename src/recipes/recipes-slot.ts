@@ -35,6 +35,7 @@ export { filterTokenRecipe } from './filterToken';
 export { printPreviewRecipe } from './printPreview';
 export { keyFactRecipe } from './keyFact';
 export { peekBarRecipe } from './peekBar';
+export { scenarioFrameRecipe } from './scenarioFrame';
 export { printCanvasRecipe } from './printCanvas';
 export { printSlotRecipe } from './printSlot';
 export { printLabelFieldRecipe } from './printLabelField';
