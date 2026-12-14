@@ -45,3 +45,4 @@ export { printSectionRecipe } from './printSection';
 export { printPageBreakRecipe } from './printPageBreak';
 export { printSignLineRecipe } from './printSignLine';
 export { splitButtonRecipe } from './splitButton';
+export { ganttRecipe } from './gantt';

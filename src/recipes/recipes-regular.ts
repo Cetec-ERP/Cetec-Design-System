@@ -19,3 +19,4 @@ export { printDocRecipe } from './printDoc';
 export { printGridRecipe } from './printGrid';
 export { printTotalsRecipe } from './printTotals';
 export { imageRecipe } from './image';
+export { ganttBarRecipe } from './ganttBar';
