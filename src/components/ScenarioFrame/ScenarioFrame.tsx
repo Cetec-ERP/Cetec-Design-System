@@ -29,7 +29,7 @@ export const ScenarioFrame = ({
   children,
   ...rest
 }: ScenarioFrameProps) => {
-  const classes = scenarioFrame({ active });
+  const classes = scenarioFrame();
   const [className, otherProps] = splitProps(rest);
   const region = active && label ? { role: 'region', 'aria-label': label } : {};
 

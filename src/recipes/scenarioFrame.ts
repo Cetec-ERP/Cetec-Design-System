@@ -14,14 +14,9 @@ export const scenarioFrameRecipe = defineSlotRecipe({
       borderStyle: 'solid',
       borderColor: 'transparent',
       borderRadius: '8',
+      // data-active, not a variant: a runtime boolean is never extracted.
+      '&[data-active=true]': { borderColor: 'border.warning' },
     },
     body: { display: 'flex', flexDirection: 'column', gap: '16' },
   },
-  variants: {
-    active: {
-      true: { root: { borderColor: 'border.warning' } },
-      false: {},
-    },
-  },
-  defaultVariants: { active: false },
 });
