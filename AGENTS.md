@@ -29,7 +29,7 @@ npm run doctor              # Run react-doctor + storybook doctor
 npm run prepare             # Run Panda CSS codegen (auto-runs on install)
 
 # Icon Generation
-npm run generate-sprite     # Generate SVG sprite from src/components/Icon/svg files
+npm run generate-sprite     # Generate the SVG sprite from src/utils/svgsSource/
 
 # MCP
 npm run panda-mcp           # Run local Panda CSS MCP server to expose the design system to AI tools
@@ -319,6 +319,9 @@ export { buttonRecipe } from './recipes/button';
 6. **Implement component:** `src/components/[ComponentName]/ComponentName.tsx`
 7. **Create stories:** `src/components/[ComponentName]/ComponentName.stories.tsx`
 8. **Export from index:** Add to `src/index.ts`
+9. **Add JSDoc:** Document each public export and run `npm run check:jsdoc:strict` (`standards/components/jsdoc-documentation.md`)
+10. **Localize text:** Read built-in text from `useLocale().labels` (`standards/components/localized-text.md`)
+11. **Add a docs page:** For new public API, add a `Docs / <Topic>` page in `src/storybook/docs/`
 
 ### Modifying Design Tokens
 
@@ -329,14 +332,16 @@ export { buttonRecipe } from './recipes/button';
 ### Adding Icons
 
 1. Add SVG file to `src/utils/svgsSource/`
-2. Run `npm run generate-sprite` to update sprite
-3. Use new icon: `<Icon name="newIconName" />`
+2. Add `src/utils/svgsMetadata/<name>.json` with `aliases`, `tags`, `category`, and `deprecated`
+3. Run `npm run generate-sprite` and confirm it reports that all icons have metadata
+4. Update the icon catalog baselines in Docker: `npm run test:visual:docker:update -- src/components/Icon`
+5. Use new icon: `<Icon name="newIconName" />`
 
 ## Git Conventions
 
 **Commit Format:** Conventional commits: `type(scope): summary`
 
-**Types:** feat, fix, docs, refactor, perf, test, chore, build, ci
+**Types:** feat, fix, docs, style, refactor, perf, test, chore, build, ci, revert
 
 **Branch Naming:** `feat/<area>-<slug>`, `fix/<area>-<slug>`, `chore/<area>-<slug>`
 
@@ -344,12 +349,15 @@ export { buttonRecipe } from './recipes/button';
 
 ```
 type(scope): summary
-type(scope)!: breaking change summary
 ```
 
-**Valid Scopes:** major, minor, patch, ticket, config, script, cypress
+**Valid Scopes:** major, minor, patch, component, new, change, ticket, config, script, cypress
 
-**Breaking Changes:** Add `!` before colon: `feat(major)!: breaking stuff`
+**Release scope:** `major`, `minor`, or `patch` publishes that release when the PR merges. The `Lint PR` workflow sets the matching label from the title. Check that the label is on the PR before you merge. Docs-only and Storybook-only PRs use no release scope, for example `docs(component): ...`.
+
+**Summary:** Start with a lowercase letter.
+
+**Breaking Changes:** Use the `major` scope. It sets the `major` label, which is the only thing the release reads. Describe the break in the PR body for reviewers. Do not add `!` before the colon. The title check rejects it.
 
 ## Distribution & Build
 
