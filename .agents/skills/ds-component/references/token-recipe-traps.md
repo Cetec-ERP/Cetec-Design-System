@@ -29,8 +29,12 @@ These rules come from bugs that passed lint and type checks.
 - Panda reads variant values from source text only. It finds
   `size="sm"`, but not `size={size}`.
 - Storybook and the package build set `PANDA_STATIC=true`, which emits every
-  variant. The tests do not. A missing variant can work in Storybook and fail
-  in a test or in a consumer app.
+  variant of a recipe with no entry in `recipeOverrides`. For a recipe with an
+  entry, the entry replaces the wildcard, so only the variants it lists are
+  emitted. Tooltip lists only `size`, for example, so `hasTitle` is not
+  guaranteed. Check the generated CSS for a runtime variant on such a recipe.
+  The tests do not set `PANDA_STATIC`. A missing variant can work in
+  Storybook and fail in a test or in a consumer app.
 - When a component picks a variant at runtime, add it to `recipeOverrides` in
   `panda.config.ts`.
 - Do not declare `staticCss` inside a recipe file.

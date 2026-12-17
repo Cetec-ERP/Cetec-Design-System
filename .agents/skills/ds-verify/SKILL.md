@@ -60,9 +60,18 @@ A test that passes on the old code proves nothing. Use this order:
 
 1. Write the story or `play` test that shows the bug.
 2. Run it on the fixed code: `npm test -- <story file>`. It must pass.
-3. Stash the fix (`git stash push <source files>`) and run it again. It must
-   fail.
-4. Restore the fix (`git stash pop`).
+3. Run it on the old code. It must fail. Use a separate checkout, so no
+   stash is involved:
+
+   ```bash
+   git worktree add ../old-code origin/main
+   cp <story file> ../old-code/<story file>
+   (cd ../old-code && npm ci && npm test -- <story file>)
+   git worktree remove ../old-code
+   ```
+
+   Do not use `git stash` for this. If the fix is already committed, the stash
+   is empty, and `git stash pop` applies and drops someone else's stash.
 
 In `play` functions:
 

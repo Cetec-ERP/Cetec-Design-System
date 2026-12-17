@@ -75,7 +75,9 @@ The title scope becomes the release label. The label decides what ships.
 ```
 Does the change alter what a consumer gets from npm?
   no  -> docs(component), test(component), ci, chore  (no release)
-  yes -> Does it remove or rename a public export, prop, or token?
+  yes -> Can it break code that uses the package as documented?
+         (removes or renames an export, prop, or token, makes an optional
+         prop required, or narrows the values a prop accepts)
            yes -> feat(major) or refactor(major), with migration steps in the body
            no  -> Does it add public API?
                     yes -> feat(minor)
@@ -103,14 +105,29 @@ publishes nothing. Before you merge, run:
 gh pr view <n> --json labels -q '[.labels[].name]'
 ```
 
-- A release PR must show exactly one of `major`, `minor`, or `patch`.
-- If the label is missing, add it with `gh pr edit <n> --add-label <scope>`.
-- If a PR already merged without its label, add the label, then start the
-  release by hand:
+- A release PR must show exactly one of `major`, `minor`, or `patch`, and it
+  must match the scope in the current title. A failed sync after a retitle can
+  leave the old label in place.
+- A release PR must not show `skip-release`. `release.yml` publishes nothing
+  when that label is present, even with a semver label.
+- A PR that does not release must show none of `major`, `minor`, or `patch`.
+- If the label is missing or wrong, fix it with `gh pr edit <n> --add-label`
+  and `--remove-label`.
+- If a PR already merged without its label, do not start the release by hand
+  until you check two things. The manual run checks out the current `main`
+  and uses that one PR's label for the version bump, so it publishes every
+  change merged since.
+  1. List what merged after the PR: `git log --oneline <merge commit>..origin/main`.
+  2. Check what npm already has: `npm view cetec-design-system version`.
+
+  If nothing else merged, or every later change fits under that PR's bump,
+  add the label and run:
 
   ```bash
   gh workflow run release.yml -f pr_number=<n>
   ```
+
+  If a later PR needs a larger bump, ask a maintainer before you run it.
 
 ## 6. PR body
 

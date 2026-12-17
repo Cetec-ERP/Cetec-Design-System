@@ -5,13 +5,14 @@ is a breaking change.
 
 ## Files
 
-| Path                                                                                        | What it is                                     |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `src/utils/svgsSource/<name>.svg`                                                           | The source SVG. You edit this.                 |
-| `src/utils/svgsMetadata/<name>.json`                                                        | Search aliases, tags, category. You edit this. |
-| `public/svgs/<name>.svg`                                                                    | The optimized SVG. Generated.                  |
-| `public/sprite.svg`, `public/icon-metadata.json`                                            | Generated.                                     |
-| `src/components/Icon/iconNames.ts`, `icons.d.ts`, `iconMetadata.json`, `sprite.symbol.html` | Generated.                                     |
+| Path                                                                          | What it is                                     |
+| ----------------------------------------------------------------------------- | ---------------------------------------------- |
+| `src/utils/svgsSource/<name>.svg`                                             | The source SVG. You edit this.                 |
+| `src/utils/svgsMetadata/<name>.json`                                          | Search aliases, tags, category. You edit this. |
+| `public/svgs/<name>.svg`                                                      | The optimized SVG. Generated.                  |
+| `public/sprite.svg`, `public/sprite.symbol.html`, `public/icon-metadata.json` | Generated.                                     |
+| `src/components/Icon/iconNames.ts`, `icons.d.ts`, `iconMetadata.json`         | Generated.                                     |
+| `src/components/Icon/sprite.symbol.html`                                      | Stale copy. Do not use it to check an icon.    |
 
 Commit the source files and the generated files together.
 
@@ -44,7 +45,7 @@ Commit the source files and the generated files together.
 5. Run `npm run generate-sprite`. Confirm it reports that all icons have
    metadata.
 6. Run Prettier on the generated JSON files.
-7. Open `src/components/Icon/sprite.symbol.html` or the Icon story and check
+7. Open `public/sprite.symbol.html` or the Icon story and check
    the new icon at its normal size, in light and dark modes.
 8. Run `npm run validate`.
 9. Update the catalog baselines in Docker:
