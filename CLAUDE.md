@@ -22,7 +22,7 @@ npm run lint                # Run ESLint
 npm run prepare             # Run Panda CSS codegen (runs automatically on install)
 
 # Icon Generation
-npm run generate-sprite     # Generate SVG sprite from src/components/Icon/svg files
+npm run generate-sprite     # Generate the SVG sprite from src/utils/svgsSource/
 
 # MCP
 npm run panda-mcp           # Run local Panda CSS MCP server to expose the design system to AI tools
@@ -147,27 +147,30 @@ Icons are managed as an SVG sprite system:
 - **Composition > prop soup**: Small components that compose; avoid mega-props
 - **Function components only**: Hooks for state/effects; no legacy lifecycles
 - **Controlled vs uncontrolled**: Prefer controlled state when the UI needs React to own the current value. Use uncontrolled entrypoints when the browser can own the value safely, especially for native inputs and binary controls (`Checkbox`, `Radio`, `Toggle`) and for group/value components that expose `defaultChecked`, `defaultValue`, or `defaultOpen`.
-- **Props typing**: Use `React.ComponentProps<"element">` for intrinsic elements
+- **Props typing**: Compose public props from `Omit<BoxProps, keyof VariantProps>` and the recipe variant props. Use named type imports from `react`, not `React.` namespace types. See `standards/components/prop-type-convention.md`.
 
 ### Git Conventions
 
 - **Commit format**: Conventional commits `type(scope): summary`
-- **Types**: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `chore`, `build`, `ci`
+- **Types**: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `chore`, `build`, `ci`, `revert`
 - **Branch naming**: `feat/<area>-<slug>`, `fix/<area>-<slug>`, `chore/<area>-<slug>`
 - **PR Titles**: Must follow our defined format for Auto release automation:
 
 > Conventional Commits Spec for PR Titles
 > PR titles should adhere to the following format:
 >
-> (scope):
+> type(scope): summary
 >
 > Examples:
-> fix: I fixed a bug
-> chore(minor): doin stuff and things
-> refactor(major)!: breaking stuff but not things
+> fix(patch): keep a menu closed when its trigger is aria-disabled
+> feat(minor): add thumbs-up and thumbs-down icons
+> test(component): cover the split button menu reset
+> refactor(major): rename the size prop on Button
 >
-> Adding a '!' before the colon ‘:’ will flag the PR as a breaking change.
-> i.e. feat(major)!: breaking stuff
+> The summary starts with a lowercase letter.
+> Do not add '!' before the colon. The title check rejects it.
+> For a breaking change, use the "major" scope. It sets the "major" label,
+> which is the only thing the release reads. Describe the break in the PR body.
 >
 > Valid types are:
 > "feat" - new feature
@@ -183,13 +186,16 @@ Icons are managed as an SVG sprite system:
 > "revert" - reverting a commit
 >
 > Valid Scopes:
-> "major", "minor", "patch" - correspond to the potential impact of the change
+> "major", "minor", "patch" - publish a release of that size when the PR merges
+> "component" - a change to a component that does not release, such as a test or a story
+> "new", "change" - also allowed, no release
 > "ticket" - fix pertaining to a ticket
 > "config" - changes to a config setting (add/remove/delete)
 > "script" - customer specific scripts that don't affect the greater codebase
 > "cypress" - pertaining to cypress tests only
 >
-> Use your best judgement when deciding what type and scope to use for the PR you’re creating.
+> A docs-only or Storybook-only PR uses no release scope, for example
+> docs(component): add the localization docs page.
 
 ## Release Process
 
@@ -203,7 +209,8 @@ This project uses **Auto** for automated releases:
 - **Version source of truth**: The workflow takes the highest published npm version, drops any prerelease suffix, and applies the PR's bump (`4.15.0-0` + `minor` = `4.16.0`). `package.json` is only a fallback when there is no published history yet
 - **Never add `--prerelease`** to `auto shipit`: Auto then recalculates the version and ignores `--use-version`
 - **Version format**: No `v` prefix (e.g., `4.16.0`)
-- **Automatic labels**: Conventional Commit title types sync PR-type labels automatically, but `major`, `minor`, `patch`, and `skip-release` remain manual labels
+- **Automatic labels**: The `Lint PR` workflow syncs labels from the PR title. The type sets the type label (`feat`, `fix`, and so on). The scope `major`, `minor`, or `patch` sets the release label. Change the title to change the labels.
+- **Check before you merge**: A PR with no `major`, `minor`, or `patch` label publishes nothing. If the label is missing, add it by hand. If a PR merged without it, check what merged since and what npm already has before you run `gh workflow run release.yml -f pr_number=<n>`. The manual run checks out the current `main`, so it publishes every later change under that PR's bump. See `.agents/skills/ds-pr/SKILL.md` § 5.
 - **Labels**: Defined in `.autorc` for changelog generation (💥 Breaking Change, 🚀 Enhancement, 🐛 Bug Fix, etc.)
 - **CHANGELOG**: Auto-generated in `CHANGELOG.md`
 
@@ -229,6 +236,9 @@ Projects consuming this design system must:
 6. Implement component using the recipe
 7. Create Storybook stories, including uncontrolled examples when the API supports them
 8. Export from `src/index.ts`
+9. Add JSDoc to each public export and run `npm run check:jsdoc:strict` (`standards/components/jsdoc-documentation.md`)
+10. Read built-in text from `useLocale().labels` (`standards/components/localized-text.md`)
+11. For new public API, add a `Docs / <Topic>` page in `src/storybook/docs/`
 
 ### Modifying Design Tokens
 
@@ -239,8 +249,10 @@ Projects consuming this design system must:
 ### Adding Icons
 
 1. Add SVG file to `src/utils/svgsSource/`
-2. Run `npm run generate-sprite` to update sprite
-3. Use new icon with `<Icon name="newIconName" />`
+2. Add `src/utils/svgsMetadata/<name>.json` with `aliases`, `tags`, `category`, and `deprecated`
+3. Run `npm run generate-sprite` and confirm it reports that all icons have metadata
+4. Update the icon catalog baselines in Docker: `npm run test:visual:docker:update -- src/components/Icon`
+5. Use new icon with `<Icon name="newIconName" />`
 
 ## Important Files
 

@@ -45,7 +45,8 @@ storybook-static
 .session-summary.md
 .pair-programming-session.md
 /.tmp
-.claude
+.claude/*
+!.claude/skills/
 
 # Merge/conflict artifact directories (from GUI tools)
 .auto-resolution/
