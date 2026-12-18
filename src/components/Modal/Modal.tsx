@@ -18,7 +18,7 @@ import { type ModalVariantProps } from '@styled-system/recipes';
 import { useLocale } from '~/system/context/useLocale';
 import { dsComponent } from '~/utils/dsComponent';
 
-import { Button } from '../Button';
+import { Button, type ButtonProps } from '../Button';
 
 import { ModalBody } from './ModalBody';
 import { ModalFooter } from './ModalFooter';
@@ -41,6 +41,31 @@ export type ModalFormApi<TFormData extends Record<string, unknown>> =
     FormAsyncValidateOrFn<TFormData> | undefined,
     unknown
   >;
+
+/** Default submit button props that {@link Modal} sets itself. */
+type ModalOwnedSubmitProps =
+  | 'type'
+  | 'onClick'
+  | 'children'
+  | 'disabled'
+  | 'loading';
+
+/**
+ * Extra props for the default submit button. The modal owns `type`,
+ * `onClick`, `children`, `disabled`, and `loading`, so those keys are not
+ * accepted. Use `submitLabel` and `submitDisabled` instead. `data-*`
+ * attributes (for example `data-testid`) are allowed.
+ */
+export type ModalSubmitButtonProps = Omit<
+  ButtonProps,
+  ModalOwnedSubmitProps
+> & {
+  // `ButtonProps` builds on the polymorphic `BoxProps`, which `Omit` cannot
+  // narrow, so the owned keys are blocked explicitly.
+  [ownedProp in ModalOwnedSubmitProps]?: never;
+} & {
+  [dataAttribute: `data-${string}`]: string | undefined;
+};
 
 /** Context passed to {@link ModalProps.onSubmit}. */
 export type ModalSubmitContext<TFormData extends Record<string, unknown>> = {
@@ -79,6 +104,11 @@ export type ModalProps<TFormData extends Record<string, unknown>> = {
   cancelLabel?: string;
   /** Additional disable flag applied to the default submit button. */
   submitDisabled?: boolean;
+  /**
+   * Extra props spread onto the default submit button, such as `data-testid`
+   * or other `data-*` attributes. Has no effect when `footer` is set.
+   */
+  submitButtonProps?: ModalSubmitButtonProps;
   /** Replaces the default cancel/submit footer. Submit wiring is consumer-owned. */
   footer?: ReactNode;
 
@@ -142,6 +172,7 @@ export const Modal = <TFormData extends Record<string, unknown>>(
     submitLabel = labels.submit,
     cancelLabel = labels.cancel,
     submitDisabled = false,
+    submitButtonProps,
     footer,
     size,
     preventOverlayClose,
@@ -187,8 +218,9 @@ export const Modal = <TFormData extends Record<string, unknown>>(
               {cancelLabel}
             </Button>
             <Button
-              type="submit"
               variant="primary"
+              {...submitButtonProps}
+              type="submit"
               disabled={!canSubmit || submitDisabled}
               loading={isSubmitting}
             >
