@@ -1,6 +1,8 @@
 import { useState, type ChangeEvent } from 'react';
 
-import { VStack } from '@styled-system/jsx';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+
+import { HStack, VStack } from '@styled-system/jsx';
 
 import { Button } from '../../Button';
 import { FormField } from '../../FormField';
@@ -243,6 +245,154 @@ export const CustomFooter: Story = {
           )}
         </Modal>
       </>
+    );
+  },
+};
+
+export const SubmitButtonProps: Story = {
+  name: 'Submit Button Props',
+  // The closed state looks the same as "Default", so no visual snapshot.
+  tags: ['!snapshot'],
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Use `submitButtonProps` to put extra attributes, such as `data-testid` or `data-*` tracking attributes, on the default submit button. The modal still owns `type`, `onClick`, `disabled`, `loading`, and the label. It has no effect when `footer` is set.',
+      },
+    },
+  },
+  render: function SubmitButtonPropsRender() {
+    const [open, setOpen] = useState(false);
+
+    return (
+      <>
+        <Button onClick={() => setOpen(true)}>Create process</Button>
+        <Modal
+          open={open}
+          onOpenChange={setOpen}
+          title="Create Process"
+          submitLabel="Create"
+          size="sm"
+          defaultValues={{ name: '' }}
+          submitButtonProps={{
+            'data-testid': 'create-process-submit',
+            'data-track-object': 'process',
+            'data-track-action': 'create',
+          }}
+          onSubmit={async ({ close }) => {
+            close();
+          }}
+        >
+          {(form) => (
+            <form.Field name="name">
+              {(field) => (
+                <FormField label="Process Name" labelFor="processNameTracked">
+                  <TextInput
+                    id="processNameTracked"
+                    name="processNameTracked"
+                    value={field.state.value}
+                    onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                      field.handleChange(event.target.value)
+                    }
+                  />
+                </FormField>
+              )}
+            </form.Field>
+          )}
+        </Modal>
+      </>
+    );
+  },
+};
+
+export const SubmitButtonPropsBehavior: Story = {
+  name: 'Test: submitButtonProps',
+  // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
+  // The closed state looks the same as "Default", so no visual snapshot.
+  tags: ['!dev', '!autodocs', '!snapshot'],
+  render: function SubmitButtonPropsBehaviorRender() {
+    const [defaultOpen, setDefaultOpen] = useState(false);
+    const [footerOpen, setFooterOpen] = useState(false);
+    const submitButtonProps = {
+      'data-testid': 'tracked-submit',
+      'data-track-object': 'process',
+      'data-track-action': 'create',
+    };
+
+    return (
+      <HStack gap="8">
+        <Button onClick={() => setDefaultOpen(true)}>Open default</Button>
+        <Button onClick={() => setFooterOpen(true)}>Open custom</Button>
+        <Modal
+          open={defaultOpen}
+          onOpenChange={setDefaultOpen}
+          title="Default Footer"
+          submitLabel="Create"
+          submitDisabled
+          defaultValues={{}}
+          submitButtonProps={submitButtonProps}
+          onSubmit={async ({ close }) => {
+            close();
+          }}
+        >
+          {() => null}
+        </Modal>
+        <Modal
+          open={footerOpen}
+          onOpenChange={setFooterOpen}
+          title="Custom Footer"
+          defaultValues={{}}
+          submitButtonProps={submitButtonProps}
+          onSubmit={async ({ close }) => {
+            close();
+          }}
+          footer={
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => setFooterOpen(false)}
+            >
+              Done
+            </Button>
+          }
+        >
+          {() => null}
+        </Modal>
+      </HStack>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+
+    // Default footer: the attributes reach the submit button, and the modal
+    // keeps ownership of `type` and `disabled`.
+    await userEvent.click(canvas.getByRole('button', { name: 'Open default' }));
+    const dialog = await body.findByRole('dialog', { name: 'Default Footer' });
+    const submit = within(dialog).getByRole('button', { name: 'Create' });
+    await expect(submit).toHaveAttribute('data-testid', 'tracked-submit');
+    await expect(submit).toHaveAttribute('data-track-object', 'process');
+    await expect(submit).toHaveAttribute('data-track-action', 'create');
+    await expect(submit).toHaveAttribute('type', 'submit');
+    await expect(submit).toBeDisabled();
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Cancel' }),
+    );
+    await waitFor(() =>
+      expect(body.queryByRole('dialog', { name: 'Default Footer' })).toBeNull(),
+    );
+
+    // Custom footer: `footer` replaces the default buttons, so the props go
+    // nowhere.
+    await userEvent.click(canvas.getByRole('button', { name: 'Open custom' }));
+    const custom = await body.findByRole('dialog', { name: 'Custom Footer' });
+    await expect(
+      within(custom).getByRole('button', { name: 'Done' }),
+    ).not.toHaveAttribute('data-track-object');
+    await expect(body.queryByTestId('tracked-submit')).toBeNull();
+    await userEvent.click(within(custom).getByRole('button', { name: 'Done' }));
+    await waitFor(() =>
+      expect(body.queryByRole('dialog', { name: 'Custom Footer' })).toBeNull(),
     );
   },
 };

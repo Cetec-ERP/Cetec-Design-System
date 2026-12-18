@@ -3,6 +3,7 @@ export {
   Modal,
   type ModalFormApi,
   type ModalProps,
+  type ModalSubmitButtonProps,
   type ModalSubmitContext,
 } from './Modal';
 export {

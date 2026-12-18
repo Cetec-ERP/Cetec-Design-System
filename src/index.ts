@@ -173,6 +173,7 @@ export {
   type ModalFormApi,
   type ModalHeaderProps,
   type ModalProps,
+  type ModalSubmitButtonProps,
   type ModalSubmitContext,
   type ModalWrapperProps,
 } from './components/Modal';
