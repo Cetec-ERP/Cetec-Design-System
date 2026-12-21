@@ -468,6 +468,7 @@ Auto-applied label behavior:
 - On a PR from a branch in this repo, the title scope `major`, `minor`, or `patch` applies the matching release label. A retitle replaces the old labels.
 - On a PR from a fork, the workflow validates the title but does not change labels. A maintainer adds the type and release labels by hand.
 - `skip-release` is always a manual label.
+- Do not put `!` before the colon, as in `feat(major)!: ...`. The title check fails with "No subject found." Use the `major` scope for a breaking change.
 
 ### Release Labels
 
