@@ -64,11 +64,21 @@ A test that passes on the old code proves nothing. Use this order:
    stash is involved:
 
    ```bash
-   git worktree add ../old-code origin/main
-   cp <story file> ../old-code/<story file>
-   (cd ../old-code && npm ci && npm test -- <story file>)
-   git worktree remove ../old-code
+   git fetch origin main
+   old=$(mktemp -d)/old-code
+   git worktree add --detach "$old" origin/main
+   cp <story file> "$old/<story file>"
+   (cd "$old" && npm ci && npm test -- <story file>)
+   # Undo the copy: restore a tracked story, delete a new one.
+   (cd "$old" && git checkout -- <story file> 2>/dev/null || rm <story file>)
+   git -C "$old" status --porcelain   # must print nothing
+   git worktree remove "$old"
    ```
+
+   If `status` prints a file, clean it before you remove the worktree.
+   `git worktree remove` refuses a worktree with changes, and a left-over
+   checkout blocks the next run. Do not add `--force`, because it hides what
+   the run left behind.
 
    Do not use `git stash` for this. If the fix is already committed, the stash
    is empty, and `git stash pop` applies and drops someone else's stash.

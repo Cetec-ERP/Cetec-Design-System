@@ -114,11 +114,13 @@ gh pr view <n> --json labels -q '[.labels[].name]'
 - If the label is missing or wrong, fix it with `gh pr edit <n> --add-label`
   and `--remove-label`.
 - If a PR already merged without its label, do not start the release by hand
-  until you check two things. The manual run checks out the current `main`
+  until you do three things. The manual run checks out the current `main`
   and uses that one PR's label for the version bump, so it publishes every
   change merged since.
-  1. List what merged after the PR: `git log --oneline <merge commit>..origin/main`.
-  2. Check what npm already has: `npm view cetec-design-system version`.
+  1. Update your copy of `main`: `git fetch origin main`. If the fetch fails,
+     stop. A stale `origin/main` can hide a later merge.
+  2. List what merged after the PR: `git log --oneline <merge commit>..origin/main`.
+  3. Check what npm already has: `npm view cetec-design-system version`.
 
   If nothing else merged, or every later change fits under that PR's bump,
   add the label and run:

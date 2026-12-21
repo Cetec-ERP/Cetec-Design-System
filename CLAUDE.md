@@ -210,7 +210,7 @@ This project uses **Auto** for automated releases:
 - **Never add `--prerelease`** to `auto shipit`: Auto then recalculates the version and ignores `--use-version`
 - **Version format**: No `v` prefix (e.g., `4.16.0`)
 - **Automatic labels**: The `Lint PR` workflow syncs labels from the PR title. The type sets the type label (`feat`, `fix`, and so on). The scope `major`, `minor`, or `patch` sets the release label. Change the title to change the labels.
-- **Check before you merge**: A PR with no `major`, `minor`, or `patch` label publishes nothing. If the label is missing, add it by hand. If a PR merged without it, check what merged since and what npm already has before you run `gh workflow run release.yml -f pr_number=<n>`. The manual run checks out the current `main`, so it publishes every later change under that PR's bump. See `.agents/skills/ds-pr/SKILL.md` § 5.
+- **Check before you merge**: A PR with no `major`, `minor`, or `patch` label publishes nothing. If the label is missing, add it by hand. If a PR merged without it, run `git fetch origin main` (stop if it fails), then check what merged since and what npm already has before you run `gh workflow run release.yml -f pr_number=<n>`. The manual run checks out the current `main`, so it publishes every later change under that PR's bump. See `.agents/skills/ds-pr/SKILL.md` § 5.
 - **Labels**: Defined in `.autorc` for changelog generation (💥 Breaking Change, 🚀 Enhancement, 🐛 Bug Fix, etc.)
 - **CHANGELOG**: Auto-generated in `CHANGELOG.md`
 
