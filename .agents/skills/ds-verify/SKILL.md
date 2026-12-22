@@ -63,22 +63,50 @@ A test that passes on the old code proves nothing. Use this order:
 3. Run it on the old code. It must fail. Use a separate checkout, so no
    stash is involved:
 
+   Run this from the repo root. Set `story` to the story file. The script
+   stops at the first failed step, and it changes files only inside the
+   temporary checkout.
+
    ```bash
+   bash -eu <<'SCRIPT'
+   story=src/components/<Name>/<Name>.stories.tsx
+
    git fetch origin main
-   old=$(mktemp -d)/old-code
+   old="$(mktemp -d)/old-code"
    git worktree add --detach "$old" origin/main
-   cp <story file> "$old/<story file>"
-   (cd "$old" && npm ci && npm test -- <story file>)
+
+   # Note before the copy whether main tracks the story.
+   if git -C "$old" ls-files --error-unmatch -- "$story" >/dev/null 2>&1; then
+     tracked=yes
+   else
+     tracked=no
+   fi
+   mkdir -p "$(dirname "$old/$story")"
+   cp -- "$story" "$old/$story"
+
+   (cd "$old" && npm ci)
+   if (cd "$old" && npm test -- "$story"); then
+     echo "The test PASSED on old code. It does not prove the fix."
+   else
+     echo "The test failed on old code, as expected."
+   fi
+
    # Undo the copy: restore a tracked story, delete a new one.
-   (cd "$old" && git checkout -- <story file> 2>/dev/null || rm <story file>)
-   git -C "$old" status --porcelain   # must print nothing
+   if [ "$tracked" = yes ]; then
+     git -C "$old" checkout -- "$story"
+   else
+     rm -- "$old/$story"
+   fi
+   if [ -n "$(git -C "$old" status --porcelain)" ]; then
+     echo "Old checkout is not clean. Left in place: $old" >&2
+     exit 1
+   fi
    git worktree remove "$old"
+   SCRIPT
    ```
 
-   If `status` prints a file, clean it before you remove the worktree.
-   `git worktree remove` refuses a worktree with changes, and a left-over
-   checkout blocks the next run. Do not add `--force`, because it hides what
-   the run left behind.
+   Do not add `--force` to `git worktree remove`. If the checkout is not
+   clean, look at what the run left behind, clean it, and remove it by hand.
 
    Do not use `git stash` for this. If the fix is already committed, the stash
    is empty, and `git stash pop` applies and drops someone else's stash.
