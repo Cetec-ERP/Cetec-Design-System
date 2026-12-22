@@ -39,7 +39,3 @@ lint:
     description: TypeScript + ESLint baseline enforcement and filename policy
   design-system-custom-rules:
     description: Local ESLint plugin rules for design-system invariants
-  rollout-workflow:
-    description: Warn-to-error rollout, CI gating, and specialized analyzers
-  implementation-todo:
-    description: Concrete config/script implementation checklist for lint standards
