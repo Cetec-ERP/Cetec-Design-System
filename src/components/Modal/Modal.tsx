@@ -42,19 +42,41 @@ export type ModalFormApi<TFormData extends Record<string, unknown>> =
     unknown
   >;
 
-/** Default submit button props that {@link Modal} sets itself. */
-type ModalOwnedSubmitProps =
-  | 'type'
-  | 'onClick'
-  | 'children'
-  | 'disabled'
-  | 'loading';
+/**
+ * Default submit button props that {@link Modal} sets itself. `href`, `as`,
+ * and `form` are reserved because each one can move the button off the
+ * modal's form: `href` renders an anchor, `as` replaces the element, and
+ * `form` points the button at a different form.
+ */
+const modalOwnedSubmitProps = [
+  'type',
+  'onClick',
+  'children',
+  'disabled',
+  'loading',
+  'href',
+  'as',
+  'form',
+] as const;
+
+type ModalOwnedSubmitProps = (typeof modalOwnedSubmitProps)[number];
+
+/** Removes the keys the modal owns, for callers that bypass the types. */
+const withoutOwnedSubmitProps = (
+  props: ModalSubmitButtonProps | undefined,
+): ModalSubmitButtonProps => {
+  if (!props) return {};
+  const rest: Record<string, unknown> = { ...props };
+  for (const key of modalOwnedSubmitProps) delete rest[key];
+  return rest as ModalSubmitButtonProps;
+};
 
 /**
  * Extra props for the default submit button. The modal owns `type`,
- * `onClick`, `children`, `disabled`, and `loading`, so those keys are not
- * accepted. Use `submitLabel` and `submitDisabled` instead. `data-*`
- * attributes (for example `data-testid`) are allowed.
+ * `onClick`, `children`, `disabled`, `loading`, `href`, `as`, and `form`, so
+ * those keys are not accepted, and the modal removes them at runtime. Use
+ * `submitLabel` and `submitDisabled` instead. `data-*` attributes (for
+ * example `data-testid`) are allowed.
  */
 export type ModalSubmitButtonProps = Omit<
   ButtonProps,
@@ -219,7 +241,7 @@ export const Modal = <TFormData extends Record<string, unknown>>(
             </Button>
             <Button
               variant="primary"
-              {...submitButtonProps}
+              {...withoutOwnedSubmitProps(submitButtonProps)}
               type="submit"
               disabled={!canSubmit || submitDisabled}
               loading={isSubmitting}

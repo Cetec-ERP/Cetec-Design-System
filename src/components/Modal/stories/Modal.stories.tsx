@@ -7,7 +7,7 @@ import { HStack, VStack } from '@styled-system/jsx';
 import { Button } from '../../Button';
 import { FormField } from '../../FormField';
 import { TextInput } from '../../TextInput';
-import { Modal } from '../Modal';
+import { Modal, type ModalSubmitButtonProps } from '../Modal';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -257,7 +257,7 @@ export const SubmitButtonProps: Story = {
     docs: {
       description: {
         story:
-          'Use `submitButtonProps` to put extra attributes, such as `data-testid` or `data-*` tracking attributes, on the default submit button. The modal still owns `type`, `onClick`, `disabled`, `loading`, and the label. It has no effect when `footer` is set.',
+          'Use `submitButtonProps` to put extra attributes, such as `data-testid` or `data-*` tracking attributes, on the default submit button. The modal still owns `type`, `onClick`, `disabled`, `loading`, `href`, `as`, `form`, and the label. It has no effect when `footer` is set.',
       },
     },
   },
@@ -308,8 +308,7 @@ export const SubmitButtonProps: Story = {
 export const SubmitButtonPropsBehavior: Story = {
   name: 'Test: submitButtonProps',
   // Test-only: hidden from the sidebar and docs; open by URL or a test runner.
-  // The closed state looks the same as "Default", so no visual snapshot.
-  tags: ['!dev', '!autodocs', '!snapshot'],
+  tags: ['!dev', '!autodocs'],
   render: function SubmitButtonPropsBehaviorRender() {
     const [defaultOpen, setDefaultOpen] = useState(false);
     const [footerOpen, setFooterOpen] = useState(false);
@@ -318,6 +317,14 @@ export const SubmitButtonPropsBehavior: Story = {
       'data-track-object': 'process',
       'data-track-action': 'create',
     };
+    // Reserved keys that the types reject. A caller without types can still
+    // pass them, so the modal must drop them at runtime.
+    const reservedProps = {
+      ...submitButtonProps,
+      href: '/processes',
+      as: 'a',
+      form: 'some-other-form',
+    } as unknown as ModalSubmitButtonProps;
 
     return (
       <HStack gap="8">
@@ -330,7 +337,7 @@ export const SubmitButtonPropsBehavior: Story = {
           submitLabel="Create"
           submitDisabled
           defaultValues={{}}
-          submitButtonProps={submitButtonProps}
+          submitButtonProps={reservedProps}
           onSubmit={async ({ close }) => {
             close();
           }}
@@ -375,6 +382,12 @@ export const SubmitButtonPropsBehavior: Story = {
     await expect(submit).toHaveAttribute('data-track-action', 'create');
     await expect(submit).toHaveAttribute('type', 'submit');
     await expect(submit).toBeDisabled();
+    // `href`, `as`, and `form` are dropped, so the button stays a submit
+    // button inside the modal's form.
+    await expect(submit.tagName).toBe('BUTTON');
+    await expect(submit).not.toHaveAttribute('href');
+    await expect(submit).not.toHaveAttribute('form');
+    await expect(submit.closest('form')).not.toBeNull();
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Cancel' }),
     );
