@@ -464,8 +464,10 @@ Packages are published from the repo root with `dist` included in the published 
 Auto-applied label behavior:
 
 - Title type `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, and `revert` applies the matching PR-type label.
-- `major`, `minor`, `patch`, and `skip-release` remain manual labels.
-- PR title scopes such as `major`, `minor`, and `patch` are allowed by validation, but they do not apply labels automatically.
+- On a PR from a branch in this repo, the title scope `major`, `minor`, or `patch` applies the matching release label. A retitle replaces the old labels.
+- On a PR from a fork, the workflow validates the title but does not change labels. A maintainer adds the type and release labels by hand.
+- `skip-release` is always a manual label.
+- Do not put `!` before the colon, as in `feat(major)!: ...`. The title check fails with "No subject found." Use the `major` scope for a breaking change.
 
 ### Release Labels
 
@@ -488,11 +490,12 @@ Auto-applied label behavior:
 
 Examples:
 
-- `feat: add modal` => label `feat`, no publish until a semver label is added
+- `feat: add modal` => label `feat`, no publish
 - `ci: update release workflow` => label `ci`, no publish
-- `fix(patch): restore export` => label `fix`, no publish until a semver label is added
-- `refactor(major)!: break input API` => label `refactor`, no publish until a semver label is added
-- `feat: add modal` + manual `minor` label => stable minor release on `latest`
+- `fix(patch): restore export` => labels `fix` and `patch`, stable patch release on `latest`
+- `feat(minor): add modal` => labels `feat` and `minor`, stable minor release on `latest`
+- `refactor(major): break input API` => labels `refactor` and `major`, stable major release on `latest`
+- the same titles on a fork PR => no labels until a maintainer adds them
 - highest published version `2.0.0` + manual `patch` label => `2.0.1`
 - highest published version `2.0.0-0` + manual `minor` label => `2.1.0`
 - `skip-release` => no publish

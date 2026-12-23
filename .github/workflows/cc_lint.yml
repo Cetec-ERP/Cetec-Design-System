@@ -1,7 +1,7 @@
 name: 'Lint PR'
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
@@ -114,8 +114,10 @@ jobs:
           # See: https://github.com/conventional-changelog/conventional-changelog/tree/master/packages/conventional-commits-parser#headerpattern
           headerPattern: '^(\w*)(?:\(([\w$.\-*/ ]*)\))?(!)?: (.*)$'
           headerPatternCorrespondence: type, scope, breaking, subject
+      # A fork PR gets a read-only token, so a label write would fail the
+      # whole job. Forks still get title validation. Label them by hand.
       - uses: actions/github-script@v8
-        if: always()
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
         env:
           PR_TYPE: ${{ steps.lint_pr_title.outputs.type }}
         with:
