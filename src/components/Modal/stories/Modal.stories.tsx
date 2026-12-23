@@ -7,12 +7,25 @@ import { FormField } from '../../FormField';
 import { TextInput } from '../../TextInput';
 import { Modal } from '../Modal';
 
+import {
+  checkSubmitOwnership,
+  defaultTrigger,
+  expectDefaultTrigger,
+} from './modalChecks';
+
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const meta: Meta<typeof Modal> = {
   title: 'Components/Modals/Modal',
   component: Modal,
   tags: ['autodocs'],
+  // Modal stories that skip snapshots share Default's closed state. Check the
+  // rendered triggers after play, including buttons added by helper components.
+  afterEach: async ({ canvasElement, name, tags }) => {
+    if (name !== 'Default' && tags.includes('snapshot')) return;
+
+    await expectDefaultTrigger(canvasElement);
+  },
   parameters: {
     layout: 'centered',
     docs: {
@@ -34,7 +47,7 @@ export const Default: Story = {
 
     return (
       <>
-        <Button onClick={() => setOpen(true)}>Create process</Button>
+        <Button onClick={() => setOpen(true)}>{defaultTrigger}</Button>
         <Modal
           open={open}
           onOpenChange={setOpen}
@@ -300,5 +313,40 @@ export const ExCreateProcess: Story = {
         </Modal>
       </>
     );
+  },
+};
+
+// Exercise the runtime boundary as a JavaScript caller would. These attributes
+// must never turn the default action into a link or detach it from its form.
+const untypedProps: Record<string, unknown> = {
+  submitButtonProps: { href: '#elsewhere', as: 'div', form: 'unrelated' },
+};
+
+export const SubmitOwnership: Story = {
+  name: 'Test: default submit belongs to the modal form',
+  // Test-only: hidden from the sidebar and docs. Ends closed like "Default".
+  tags: ['!dev', '!autodocs', '!snapshot'],
+  render: function SubmitOwnershipRender() {
+    const [open, setOpen] = useState(false);
+
+    return (
+      <>
+        <Button onClick={() => setOpen(true)}>{defaultTrigger}</Button>
+        <Modal
+          {...untypedProps}
+          open={open}
+          onOpenChange={setOpen}
+          title="Create Process"
+          submitLabel="Create"
+          defaultValues={{}}
+          onSubmit={({ close }) => close()}
+        >
+          {() => <TextInput name="name" aria-label="Process name" />}
+        </Modal>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    await checkSubmitOwnership(canvasElement);
   },
 };
