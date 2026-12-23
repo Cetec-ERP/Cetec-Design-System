@@ -7,7 +7,7 @@ const inlineNoteBase = {
     ...globalBaseStyles,
     display: 'flex',
     alignItems: 'flex-start',
-    gap: '4',
+    gap: '2',
     w: 'full',
   },
   icon: {
