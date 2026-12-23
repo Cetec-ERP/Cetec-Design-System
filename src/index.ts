@@ -88,6 +88,10 @@ export {
 } from './components/DateTime';
 export { Divider, type DividerProps } from './components/Divider';
 export {
+  ScenarioFrame,
+  type ScenarioFrameProps,
+} from './components/ScenarioFrame';
+export {
   Drawer,
   DrawerBody,
   DrawerFooter,
