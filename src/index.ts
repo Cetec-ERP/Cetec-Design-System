@@ -120,6 +120,29 @@ export {
   type FilterTokenTone,
 } from './components/FilterToken';
 export { FormField, type FormFieldProps } from './components/FormField';
+export {
+  Gantt,
+  GanttBar,
+  GanttGroup,
+  GanttLoad,
+  GanttMarker,
+  GanttRange,
+  GanttRow,
+  type GanttBarProps,
+  type GanttGroupProps,
+  type GanttLoadProps,
+  type GanttMarkerProps,
+  type GanttMove,
+  type GanttProps,
+  type GanttRangeProps,
+  type GanttRowProps,
+} from './components/Gantt';
+export {
+  createGanttScale,
+  type GanttScale,
+  type GanttScaleDay,
+  type GanttScaleOptions,
+} from './components/Gantt/ganttScale';
 export { Heading, type HeadingProps } from './components/Heading';
 export {
   Icon,
