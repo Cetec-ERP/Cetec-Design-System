@@ -408,6 +408,9 @@ own description.
    never primitives directly, for anything colour-bearing.
 5. **A component is not finished until its variables exist.** One shipped with
    size or state as Figma variants is a regression to the 816-variant model.
+6. **Offer only the sizes the code has.** `Component / Layout` always offers
+   sm, md, lg and xl. A component with different sizes gets its own
+   `<Component> / Size` collection. Tag, CodeBlock and Popover work this way.
 
 ## Decisions — do not re-litigate
 
@@ -416,7 +419,8 @@ own description.
 - **`Text` and `Heading` are text styles, not components.** `Cetec Tokens
 vNext` carries 16 text styles — `Body/`, `Heading/`, `Display/`, `Mono/` ×
   `xs sm md lg` — which fully cover the code's semantic `fontSizes`.
-- **`Box` and `Code` are out of the Figma library.**
+- **`Box` and `Code` are out of the Figma library.** `CodeBlock` is in,
+  because it is a full component with its own sizes and variants.
 - **`BreakpointIndicator`, `DsChainScope` and `ThemeSwitcher` are out.**
   They are developer tooling, not design surface.
 - **The legacy `colors.{error,info,success,warning}.{default,light,lighter,dark,darker}`
