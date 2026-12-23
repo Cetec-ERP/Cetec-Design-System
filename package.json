@@ -8,7 +8,7 @@
   "scripts": {
     "prepare": "npx panda codegen && npx simple-git-hooks",
     "predev": "npm run check:jsdoc",
-    "dev": "npx panda --watch & vite",
+    "dev": "npx panda --watch & vite --host localhost",
     "build": "rm -rf dist && PANDA_STATIC=true npx panda && npx panda spec && npx panda ship --outfile ./panda.buildinfo.json && vite build && node tools/build-fonts.mjs && node tools/build-print.mjs && npm run check:runtime-deps",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -26,7 +26,7 @@
     "validate:full": "npm run validate && npm run build",
     "preview": "vite preview",
     "generate-sprite": "node src/utils/generate-sprite.js",
-    "storybook": "PANDA_STATIC=true VITE_CJS_IGNORE_WARNING=true storybook dev -p 6006",
+    "storybook": "PANDA_STATIC=true VITE_CJS_IGNORE_WARNING=true storybook dev -p 6006 --host localhost",
     "storybook:build": "PANDA_STATIC=true VITE_CJS_IGNORE_WARNING=true storybook build",
     "playroom": "node .playroom/playroom-dev.js",
     "playroom:css": "node .playroom/playroom-dev.js --css-only",
@@ -109,7 +109,7 @@
     "svgo": "^3.0.2",
     "typescript": "~5.7.3",
     "typescript-eslint": "^8.18.2",
-    "vite": "^6.0.5",
+    "vite": "^6.4.6",
     "vite-plugin-dts": "^4.5.4",
     "vite-plugin-static-copy": "^3.1.4",
     "vitest": "^4.1.11"
