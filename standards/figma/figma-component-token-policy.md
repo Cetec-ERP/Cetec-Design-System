@@ -426,8 +426,9 @@ vNext` carries 16 text styles — `Body/`, `Heading/`, `Display/`, `Mono/` ×
 - **Free-form typography props are not variants.** `Link`'s `size`, `family`,
   `bold`, `italic` and `weight` accept any token, not a fixed scale. They
   belong to the text node or a swapped text style.
-- **`Tone=neutral` carries no icon** across the whole alert family. A neutral
-  state icon signals nothing.
+- **`Tone=neutral` uses the info icon in `colors/icon/subtle`** across the
+  whole alert family, the same as the code. A bold `PageBanner` uses
+  `colors/icon/inverse`.
 
 ## What Figma cannot express
 
