@@ -193,7 +193,7 @@ Icons are managed as an SVG sprite system:
 
 ## Release Process
 
-This project uses **Auto** for automated releases:
+GitHub Actions publishes the package and uses Auto for changelog generation.
 
 - **Trigger**: Every push to `main` runs the release workflow
 - **Main branch**: `main` is the release branch
@@ -201,11 +201,11 @@ This project uses **Auto** for automated releases:
 - **Publishing behavior**: A merged PR with a `major`, `minor`, or `patch` label publishes a stable release to npm's `latest` dist-tag. There is no prerelease path.
 - **npm login**: npm accepts publishes from `release.yml` by checking the workflow's GitHub identity token (`id-token: write`). No npm token is stored. Do not add `NPM_TOKEN` back, and keep `setRcToken: false` in `.autorc`.
 - **Version source of truth**: The workflow takes the highest published npm version, drops any prerelease suffix, and applies the PR's bump (`4.15.0-0` + `minor` = `4.16.0`). `package.json` is only a fallback when there is no published history yet
-- **Never add `--prerelease`** to `auto shipit`: Auto then recalculates the version and ignores `--use-version`
-- **Version format**: No `v` prefix (e.g., `4.16.0`)
+- Use the built-in GitHub token for tag pushes and GitHub Releases. Keep release commits off protected `main`. Avoid `auto shipit` because its npm plugin pushes the branch.
+- The bare tag (e.g., `4.16.0`) and its `v` alias point to the same release commit. GitHub Releases use the bare tag.
 - **Automatic labels**: Conventional Commit title types sync PR-type labels automatically, but `major`, `minor`, `patch`, and `skip-release` remain manual labels
 - **Labels**: Defined in `.autorc` for changelog generation (💥 Breaking Change, 🚀 Enhancement, 🐛 Bug Fix, etc.)
-- **CHANGELOG**: Auto-generated in `CHANGELOG.md`
+- Carry `CHANGELOG.md` forward from the previous release tag and generate notes from the last released source commit.
 
 ## Consumer Integration
 

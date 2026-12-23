@@ -14,15 +14,19 @@ on:
 concurrency:
   group: release
   cancel-in-progress: false
+  queue: max
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, 'ci skip') && !contains(github.event.head_commit.message, 'skip ci'))
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (!contains(github.event.head_commit.message, 'ci skip') && !contains(github.event.head_commit.message, 'skip ci')))
     permissions:
       contents: write
-      issues: write
-      pull-requests: write
+      issues: read
+      pull-requests: read
       # npm checks this workflow's GitHub identity token before it accepts a
       # publish, so no npm token is stored in this repo. The package's npm
       # settings must name this repo and this workflow file (release.yml).
@@ -30,11 +34,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          # Ensure that git uses your token with admin access to the repo
-          token: ${{ secrets.ADMIN_TOKEN }}
-          ref: main
-      - name: Prepare repository
-        run: git fetch --unshallow --tags
+          # Build the triggering commit, even if another merge is queued.
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Use Node.js 24.x
         uses: actions/setup-node@v5
@@ -45,19 +47,10 @@ jobs:
       - name: Use npm 11.5.1 or newer
         run: npm install -g npm@^11.5.1
 
-      - name: Cache node modules
-        uses: actions/cache@v5
-        with:
-          path: node_modules
-          key: npm-deps-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            npm-deps-${{ hashFiles('package-lock.json') }}
-
       - name: Resolve Release Mode
         id: release_mode
         uses: actions/github-script@v8
         with:
-          github-token: ${{ secrets.ADMIN_TOKEN }}
           script: |
             const semverLabels = new Set(['major', 'minor', 'patch']);
             const skipReleaseLabel = 'skip-release';
@@ -356,6 +349,25 @@ jobs:
               throw new Error('Failed to resolve a release baseline version.');
             }
 
+            // A release commit lives only on its tags. Its merge base with
+            // HEAD is the last source commit included in that release.
+            if (publishedVersions.length) {
+              const previous = formatVersion(highestPublishedVersion);
+              const tag = listTags(previous)[0] ?? listTags(`v${previous}`)[0];
+              if (!tag) {
+                throw new Error(`Missing git tag for npm version ${previous}. Check the previous release.`);
+              }
+              const base = execFileSync('git', ['merge-base', 'HEAD', `refs/tags/${tag}`], {
+                encoding: 'utf8',
+              }).trim();
+              if (base === context.sha) {
+                core.info(`This commit is already included in ${tag}. Skipping release.`);
+                return;
+              }
+              core.setOutput('previous_tag', tag);
+              core.setOutput('from', base);
+            }
+
             // Bump from the highest published version, prereleases included.
             // applyBump drops any prerelease suffix, so 4.15.0-0 + minor = 4.16.0.
             const candidateVersion = applyBump(
@@ -368,7 +380,7 @@ jobs:
             // release would stop silently.
             if (versionExists(candidateVersion)) {
               throw new Error(
-                `Version ${candidateVersion} already exists in git tags or npm, but npm's highest version is ${formatVersion(highestPublishedVersion)}. Remove the stray tag or publish that version by hand.`,
+                `Version ${candidateVersion} already exists in git tags or npm, but npm's highest version is ${formatVersion(highestPublishedVersion)}. Check the previous run and follow the release recovery steps in README.md.`,
               );
             }
 
@@ -376,29 +388,61 @@ jobs:
             core.setOutput('version', candidateVersion);
 
       - name: Install Release Dependencies
-        if: steps.release_mode.outputs.mode != 'skip'
+        if: steps.publish_version.outputs.version
         run: npm ci
 
+      - name: Set Package Version
+        if: steps.publish_version.outputs.version
+        env:
+          VERSION: ${{ steps.publish_version.outputs.version }}
+        run: npm version --no-git-tag-version --ignore-scripts "$VERSION"
+
       - name: Build Release
-        if: steps.release_mode.outputs.mode != 'skip'
+        if: steps.publish_version.outputs.version
         run: npm run build
 
       # Guard against publishing a stale dist/ (npm 2.3.7 shipped post-#195
       # source recipes with a pre-#195 bundle). Always build in this job first.
       - name: Verify Release Artifact
-        if: steps.release_mode.outputs.mode != 'skip'
+        if: steps.publish_version.outputs.version
         run: |
           test -f dist/index.js
           test -f dist/types/index.d.ts
 
-      - name: Create Release
-        if: steps.release_mode.outputs.mode != 'skip'
+      - name: Create and Push Release Tags
+        if: steps.publish_version.outputs.version
         env:
-          GITHUB_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.publish_version.outputs.version }}
+          PREVIOUS_TAG: ${{ steps.publish_version.outputs.previous_tag }}
+          FROM: ${{ steps.publish_version.outputs.from }}
         run: |
-          # Never add --prerelease or Auto's only-graduate mode. Both make Auto
-          # recalculate the version and ignore --use-version.
-          npx --no-install auto shipit --use-version "${{ steps.publish_version.outputs.version }}"
+          # Carry the cumulative changelog forward without pushing to protected main.
+          if [[ -n "$PREVIOUS_TAG" ]]; then
+            git show "refs/tags/$PREVIOUS_TAG:CHANGELOG.md" > CHANGELOG.md
+          fi
+          ./node_modules/.bin/auto changelog --no-git-commit --quiet \
+            --title "$VERSION" --from "${FROM:-$(git rev-list --max-parents=0 HEAD)}" --to HEAD \
+            > "$RUNNER_TEMP/release-notes.md"
+          test -s "$RUNNER_TEMP/release-notes.md"
+          grep -qF "# $VERSION (" CHANGELOG.md
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --no-verify --only -m "Release $VERSION [skip ci]" -- package.json package-lock.json CHANGELOG.md
+          git tag "$VERSION"
+          git tag "v$VERSION"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push --atomic origin "refs/tags/$VERSION" "refs/tags/v$VERSION"
+
+      - name: Publish to npm with trusted publishing
+        if: steps.publish_version.outputs.version
+        run: npm publish --tag latest --ignore-scripts
+
+      - name: Create GitHub Release
+        if: steps.publish_version.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.publish_version.outputs.version }}
+        run: gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
 
       - name: Skip Release
         if: steps.release_mode.outputs.mode == 'skip'

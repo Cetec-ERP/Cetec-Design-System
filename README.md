@@ -407,7 +407,7 @@ or when a fixture uses a class that is not in the manifest.
 
 ## Release Process
 
-This project uses [Auto](https://intuit.github.io/auto/) for automated releases and changelog generation.
+GitHub Actions publishes stable releases to npm and GitHub. [Auto](https://intuit.github.io/auto/) generates the release notes from PR labels and titles.
 Packages are published from the repo root with `dist` included in the published files list.
 
 ### Contributing
@@ -418,14 +418,13 @@ Packages are published from the repo root with `dist` included in the published 
 - **Publishing behavior**: A merged PR with a `major`, `minor`, or `patch` label publishes a stable release to npm's `latest` dist-tag. There is no prerelease path.
 - **npm login**: npm accepts a publish from `release.yml` by checking the workflow's GitHub identity token. No npm token is stored in the repo. The package's npm settings must name this repo and the `release.yml` workflow file.
 - **Version bump labels**: `major`, `minor`, and `patch` remain manual labels.
-- **Default bump**: If the merged PR has no semver label, Auto will not publish a release.
+- **Default bump**: A PR without a semver label skips publishing.
 - **No-release labels**: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, and `revert` are changelog labels. They do not publish on their own unless paired with a semver label.
 - **Skip label**: Use `skip-release` to prevent publishing.
 - **Version source of truth**: Publish version selection is based on versions already published to npm. `package.json` is only a fallback when there is no published history yet.
-- **Version handoff**: The workflow passes its resolved version to Auto with `--use-version`. Do not add `--prerelease`: Auto then recalculates the version and ignores `--use-version`.
 - **Version rule**: The workflow takes the highest published version, drops any prerelease suffix, and applies the PR's bump. For example, `4.15.0-0` + `minor` = `4.16.0`.
-- **Changelog**: Auto-generated based on PR labels and titles
-- **PR Titles**: Must follow our defined format for Auto release automation:
+- **Manual runs**: Select `main` and enter a PR merged into `main`. Its current labels determine the bump for the selected revision of `main`. The workflow skips revisions already included in the latest published package.
+- **PR Titles**: Follow the format below for changelog generation.
 
 > Conventional Commits Spec for PR Titles
 > PR titles should adhere to the following format:
@@ -473,7 +472,7 @@ Auto-applied label behavior:
 - `major` - Use for breaking changes that should trigger a major version bump when merged
 - `minor` - Use for new functionality that should trigger a minor version bump when merged
 - `patch` - Use for fixes or small improvements that should trigger a patch version bump when merged
-- `skip-release` - Prevent Auto from publishing a release for this PR when it is merged
+- `skip-release` - Prevent the workflow from publishing a release for this PR when it is merged
 - `changes` - Fallback changelog section for merged work that does not match a more specific PR type label
 - `feat` - Feature work that adds or expands user-facing functionality
 - `fix` - Bug fix work that corrects broken or incorrect behavior
@@ -498,4 +497,18 @@ Examples:
 - highest published version `2.0.0-0` + manual `minor` label => `2.1.0`
 - `skip-release` => no publish
 
-See `.autorc` for the complete configuration.
+See `.autorc` for the changelog labels.
+
+### Release history and recovery
+
+The workflow builds the triggering commit and uses the job's GitHub token to push
+only the two release tags (for example, `4.18.3` and `v4.18.3`). Both point to
+a commit containing the updated package files and cumulative `CHANGELOG.md`.
+The version and changelog on protected `main` stay at their last reviewed values.
+Use npm for the current version and [GitHub Releases](https://github.com/Cetec-ERP/Cetec-Design-System/releases) for release notes.
+
+If a run fails after pushing tags, check the version on npm before retrying.
+If unpublished, verify both tags belong to the failed run and have a maintainer
+remove only those unpublished tags before rerunning. If npm already has the
+version, keep the tags and finish any missing GitHub release from the bare
+version tag and its changelog entry.
