@@ -7,9 +7,9 @@ const alertBase = {
     ...globalBaseStyles,
     display: 'flex',
     alignItems: 'flex-start',
-    gap: '8',
+    gap: '4',
     w: 'full',
-    p: '12',
+    p: '8',
     borderRadius: '4',
     border: 'default',
   },
@@ -28,19 +28,24 @@ const alertBase = {
   },
   title: {
     maxW: 'full',
+    // Center the 18px title line on the 20px icon.
+    pt: '1',
   },
   message: {
     maxW: 'full',
+    // Center the first 18px text line on the 20px icon.
+    _first: { pt: '1' },
   },
   actions: {
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: '8',
-    mt: '4',
   },
   dismiss: {
     flex: 'none',
+    // Pull the 24px button back to the 20px icon row so it adds no height.
+    m: '-2',
   },
 };
 

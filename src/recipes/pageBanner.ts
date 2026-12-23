@@ -6,11 +6,10 @@ const pageBannerBase = {
   root: {
     ...globalBaseStyles,
     display: 'flex',
-    alignItems: 'center',
-    gap: '8',
+    alignItems: 'flex-start',
+    gap: '4',
     w: 'full',
-    px: '24',
-    py: '12',
+    p: '12',
     borderRadius: '0',
     borderBottom: 'default',
   },
@@ -22,18 +21,21 @@ const pageBannerBase = {
   },
   content: {
     display: 'flex',
+    flexDirection: 'column',
+    gap: '4',
     flex: '1',
     minW: '0',
   },
   message: {
     maxW: 'full',
+    // Center the first 18px text line on the 20px icon.
+    _first: { pt: '1' },
   },
   actions: {
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: '8',
-    flex: 'none',
   },
 };
 

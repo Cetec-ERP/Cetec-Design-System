@@ -406,6 +406,11 @@ own description.
    above. Reuse a shared key rather than inventing a per-component twin.
 4. Component-level variables alias **semantic** tokens. Never raw values,
    never primitives directly, for anything colour-bearing.
+   One exception: a transparent version of a semantic colour, such as the 30%
+   underline in `Link/underline/rest` and `Breadcrumbs/link/underline/rest`.
+   Figma drops opacity when a colour is aliased, so these hold a raw value for
+   Light and Dark. Name the source colour in the variable's description, and
+   update the value when that colour changes.
 5. **A component is not finished until its variables exist.** One shipped with
    size or state as Figma variants is a regression to the 816-variant model.
 
@@ -426,22 +431,23 @@ vNext` carries 16 text styles — `Body/`, `Heading/`, `Display/`, `Mono/` ×
 - **Free-form typography props are not variants.** `Link`'s `size`, `family`,
   `bold`, `italic` and `weight` accept any token, not a fixed scale. They
   belong to the text node or a swapped text style.
-- **`Tone=neutral` carries no icon** across the whole alert family. A neutral
-  state icon signals nothing.
+- **`Tone=neutral` uses the info icon in `colors/icon/subtle`** across the
+  whole alert family, the same as the code. A bold `PageBanner` uses
+  `colors/icon/inverse`.
 
 ## What Figma cannot express
 
 Record these so they are not raised again as gaps.
 
-| Class                                            | Why                                                                                                                                                                                    |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `borders.*` composite shorthands                 | no Figma variable type                                                                                                                                                                 |
-| `blurs`, `aspectRatios`, `animations`, `easings` | no Figma variable type                                                                                                                                                                 |
-| `shadows.*` composites                           | already covered as effect styles (`Shadow/Elevated`, `Overflow`, `Overlay`, `Raised`, `Zero`)                                                                                          |
-| `radii.100`                                      | it is `100%`, not a pixel value. Figma has no percentage corner radius. Bind `radii/999` instead — identical on a square element.                                                      |
-| em-based sizing                                  | `SegmentedInputs`' separator gaps are `0 / 0.5em / 0.75em / 1.25em`. Figma has no em, so they are pixel equivalents at the md size of 16. **Re-check them if the type scale changes.** |
-| `zIndex`                                         | stacking is not a Figma concept                                                                                                                                                        |
-| fractional text decoration                       | `Link`'s `0.0625em` underline thickness and `0.15625em` offset are not settable                                                                                                        |
+| Class                                            | Why                                                                                                                                                                                                                |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `borders.*` composite shorthands                 | no Figma variable type                                                                                                                                                                                             |
+| `blurs`, `aspectRatios`, `animations`, `easings` | no Figma variable type                                                                                                                                                                                             |
+| `shadows.*` composites                           | already covered as effect styles (`Shadow/Elevated`, `Overflow`, `Overlay`, `Raised`, `Zero`)                                                                                                                      |
+| `radii.100`                                      | it is `100%`, not a pixel value. Figma has no percentage corner radius. Bind `radii/999` instead — identical on a square element.                                                                                  |
+| em-based sizing                                  | `SegmentedInputs`' separator gaps are `0 / 0.5em / 0.75em / 1.25em`. Figma has no em, so they are pixel equivalents at the md size of 16. **Re-check them if the type scale changes.**                             |
+| `zIndex`                                         | stacking is not a Figma concept                                                                                                                                                                                    |
+| underline thickness on hover                     | `Link` doubles its underline from `0.0625em` to `0.125em` on hover. Thickness cannot be bound to a variable, so Figma keeps the resting thickness. Set thickness and offset as percentages: `6.25%` and `15.625%`. |
 
 ## Plugin API traps found while building
 

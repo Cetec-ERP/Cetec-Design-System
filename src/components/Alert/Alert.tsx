@@ -130,7 +130,7 @@ export const Alert = (props: AlertProps) => {
         {title && (
           <Text
             as="div"
-            textStyle="body.md"
+            textStyle="body.sm"
             fontWeight="bold"
             lineHeight="tight"
             color="text.bold"
