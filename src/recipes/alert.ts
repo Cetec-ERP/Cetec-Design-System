@@ -28,6 +28,8 @@ const alertBase = {
   },
   title: {
     maxW: 'full',
+    // Center the 18px title line on the 20px icon.
+    pt: '1',
   },
   message: {
     maxW: 'full',
