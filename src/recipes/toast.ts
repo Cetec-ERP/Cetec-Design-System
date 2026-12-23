@@ -25,7 +25,7 @@ const toastBase = {
     ...globalBaseStyles,
     display: 'flex',
     alignItems: 'flex-start',
-    gap: '8',
+    gap: '4',
     w: 'full',
     minW: { base: '0', xs: 'xs' },
     maxW: 'sm',
@@ -51,7 +51,7 @@ const toastBase = {
     display: 'flex',
     alignItems: 'center',
     flex: 'none',
-    minH: '18',
+    minH: '20',
   },
   content: {
     display: 'flex',
@@ -62,16 +62,19 @@ const toastBase = {
   },
   message: {
     maxW: 'full',
+    // Center the first 18px text line on the 20px icon.
+    _first: { pt: '1' },
   },
   actions: {
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: '8',
-    mt: '4',
   },
   dismiss: {
     flex: 'none',
+    // Pull the 24px button back to the 20px icon row so it adds no height.
+    m: '-2',
   },
 };
 

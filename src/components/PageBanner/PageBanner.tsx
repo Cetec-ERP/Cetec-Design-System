@@ -110,16 +110,21 @@ export const PageBanner = (props: PageBannerProps) => {
         <Icon name={iconName} size="20" fill={iconColor} aria-hidden="true" />
       </Box>
       <Box className={classes.content}>
-        <Text textStyle="body.sm" color={textColor} className={classes.message}>
+        <Text
+          textStyle="body.sm"
+          lineHeight="tight"
+          color={textColor}
+          className={classes.message}
+        >
           {children}
         </Text>
+        {hasActions && (
+          <Box className={classes.actions}>
+            {primaryAction}
+            {secondaryAction}
+          </Box>
+        )}
       </Box>
-      {hasActions && (
-        <Box className={classes.actions}>
-          {primaryAction}
-          {secondaryAction}
-        </Box>
-      )}
     </Box>
   );
 };
